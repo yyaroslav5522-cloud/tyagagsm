@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ГСМ — Маршрутный лист</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: #f0f2f7;
+  color: #1a1d2e;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  padding-bottom: 50px;
+}
+
+/* ШАПКА */
+.header {
+  background: #fff;
+  border-bottom: 1px solid #e2e5ef;
+  padding: 14px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-icon {
+  width: 38px; height: 38px;
+  background: #4f7cff;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.header-title { font-size: 16px; font-weight: 700; }
+.header-sub   { font-size: 12px; color: #6b7194; margin-top: 1px; }
+.header-link {
+  color: #4f7cff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border: 1.5px solid #4f7cff;
+  border-radius: 10px;
+  touch-action: manipulation;
+}
+
+/* КОНТЕЙНЕР */
+.container { padding: 14px; max-width: 600px; margin: 0 auto; }
+
+/* КАРТОЧКА-БЛОК */
+.block {
+  background: #fff;
+  border: 1px solid #e2e5ef;
+  border-radius: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  overflow: hidden;
+}
+.block-header {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #e2e5ef;
+  background: #f7f8fc;
+}
+.block-num {
+  background: #4f7cff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.block-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7194;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.block-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+/* МЕТКИ */
+label {
+  display: block;
+  font-size: 13px;
+  color: #6b7194;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+/* ИНПУТЫ */
+input, select, textarea {
+  width: 100%;
+  background: #f7f8fc;
+  border: 1.5px solid #e2e5ef;
+  border-radius: 10px;
+  color: #1a1d2e;
+  font-size: 16px;
+  font-family: inherit;
+  padding: 14px 16px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+}
+input:focus, select:focus {
+  border-color: #4f7cff;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(79,124,255,0.1);
+}
+
+/* SELECT — стрелка */
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234f7cff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 42px;
+  cursor: pointer;
+}
+
+/* ДВЕ КОЛОНКИ */
+.row2 { display: flex; gap: 10px; }
+.row2 > div { flex: 1; min-width: 0; }
+
+/* КНОПКИ СМЕНЫ */
+.shift-group { display: flex; gap: 10px; }
+.shift-btn {
+  flex: 1;
+  padding: 14px 8px;
+  min-height: 58px;
+  background: #f7f8fc;
+  border: 2px solid #e2e5ef;
+  border-radius: 10px;
+  color: #6b7194;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.3;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shift-btn.on {
+  background: #4f7cff;
+  border-color: #4f7cff;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(79,124,255,0.3);
+}
+.shift-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  margin-top: 3px;
+  opacity: 0.8;
+}
+
+/* АВТОПОЛЕ РАСХОДА */
+.auto-field {
+  background: rgba(79,124,255,0.06);
+  border: 2px solid #4f7cff;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #4f7cff;
+  min-height: 56px;
+}
+.auto-hint { font-size: 11px; color: #6b7194; margin-top: 5px; }
+
+/* СТРОКИ РАБОТЫ */
+.work-row {
+  background: #f7f8fc;
+  border: 1.5px solid #e2e5ef;
+  transition: border-color 0.2s, background 0.2s;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.work-top { display: flex; gap: 8px; align-items: center; }
+.work-top select { flex: 1; font-size: 14px; padding: 12px 38px 12px 12px; }
+.work-bot { display: flex; gap: 8px; }
+.hours-inp {
+  width: 78px;
+  flex-shrink: 0;
+  font-size: 16px;
+  padding: 12px 8px;
+  text-align: center;
+}
+.norm-box {
+  flex: 1;
+  background: #fff;
+  border: 1px solid #e2e5ef;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.norm-lbl { font-size: 11px; color: #6b7194; margin-bottom: 2px; }
+.norm-val { font-size: 20px; font-weight: 700; color: #1a1d2e; }
+
+.work-row.over-limit {
+  background: #fff1f1;
+  border-color: #ef4444;
+}
+.work-row.over-limit .hours-inp {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+/* СЧЁТЧИК ЧАСОВ */
+.hours-counter {
+  margin: 0 16px 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hours-counter.ok   { background: rgba(34,197,94,0.12); color: #15803d; }
+.hours-counter.warn { background: rgba(245,158,11,0.12); color: #b45309; }
+.hours-counter.over { background: rgba(239,68,68,0.12);  color: #dc2626; }
+
+.del-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  background: transparent;
+  border: 1.5px solid #e2e5ef;
+  border-radius: 10px;
+  color: #ef4444;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  font-family: inherit;
+}
+
+.add-btn {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px;
+  background: transparent;
+  border: 2px dashed #4f7cff;
+  border-radius: 10px;
+  color: #4f7cff;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ИТОГИ */
+.totals { display: flex; gap: 10px; }
+.total-box {
+  flex: 1;
+  background: #f7f8fc;
+  border: 1px solid #e2e5ef;
+  border-radius: 10px;
+  padding: 14px;
+}
+.total-val { font-size: 22px; font-weight: 700; }
+.total-lbl { font-size: 11px; color: #6b7194; margin-top: 4px; }
+.norm-box-total .total-val { color: #6b7194; }
+.fact-box-total .total-val { color: #4f7cff; }
+
+/* СТАТУС */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+}
+.status.ok   { background: rgba(16,185,129,0.08);  border-color: rgba(16,185,129,0.3); }
+.status.warn { background: rgba(245,158,11,0.08);  border-color: rgba(245,158,11,0.3); }
+.status.crit { background: rgba(239,68,68,0.08);   border-color: rgba(239,68,68,0.3);  }
+.status-ico { font-size: 30px; flex-shrink: 0; }
+.status-main { font-size: 15px; font-weight: 700; }
+.status.ok   .status-main { color: #10b981; }
+.status.warn .status-main { color: #f59e0b; }
+.status.crit .status-main { color: #ef4444; }
+.status-sub  { font-size: 13px; color: #6b7194; margin-top: 3px; line-height: 1.4; }
+
+/* КНОПКА СОХРАНИТЬ */
+#saveBtn {
+  width: 100%;
+  min-height: 58px;
+  padding: 16px;
+  background: #4f7cff;
+  border: none;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 6px 20px rgba(79,124,255,0.35);
+  margin-top: 8px;
+  position: relative;
+  z-index: 1;
+}
+#saveBtn:disabled {
+  background: #e2e5ef;
+  color: #6b7194;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* МОДАЛКА */
+.overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(26,29,46,0.6);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+}
+.overlay.show { display: flex; }
+.modal {
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px 20px 36px;
+  border: 1px solid #e2e5ef;
+}
+.drag { width: 40px; height: 4px; background: #e2e5ef; border-radius: 2px; margin: 0 auto 18px; }
+.modal-ttl { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+.modal-status {
+  padding: 14px;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.modal-status.ok   { background: rgba(16,185,129,0.1);  color: #10b981; }
+.modal-status.warn { background: rgba(245,158,11,0.1);  color: #f59e0b; }
+.modal-status.crit { background: rgba(239,68,68,0.1);   color: #ef4444; }
+.msect { margin-bottom: 14px; }
+.msect-ttl { font-size: 11px; color: #6b7194; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; margin-bottom: 8px; }
+.mrow { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #e2e5ef; }
+.mrow:last-child { border-bottom: none; }
+.mrow .ml { color: #6b7194; font-size: 14px; }
+.mrow .mr { font-weight: 600; font-size: 15px; }
+.send-status {
+  text-align: center;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  background: #f7f8fc;
+  color: #6b7194;
+  border: 1px solid #e2e5ef;
+}
+.modal-close {
+  width: 100%;
+  min-height: 50px;
+  padding: 14px;
+  background: #f7f8fc;
+  border: 1.5px solid #e2e5ef;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+</style>
+</head>
+<body>
+
+<!-- ШАПКА -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🚂</div>
+    <div>
+      <div class="header-title">Маршрутный лист</div>
+      <div class="header-sub">Учёт ГСМ — Взвод тяги</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a class="header-link" href="history.html">📋 История</a>
+    <a class="header-link" href="commander.html">📊 Сводки</a>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- БЛОК 1: Смена -->
+  <div class="block">
+    <div class="block-header">
+      <div class="block-num">1</div>
+      <div class="block-title">Смена</div>
+    </div>
+    <div class="block-body">
+
+      <div>
+        <label>Номер тепловоза</label>
+        <select id="loco" onchange="onLocoChange()">
+          <option value="">— выберите тепловоз —</option>
+          <option value="3477">ТЭМ18ДМ № 3477</option>
+          <option value="3492">ТЭМ18ДМ № 3492</option>
+          <option value="3246">ТЭМ18ДМ № 3246</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Дата</label>
+        <input type="date" id="date">
+      </div>
+
+      <div>
+        <label>Смена</label>
+        <div class="shift-group">
+          <button type="button" id="btnDay" class="shift-btn on"
+                  onclick="pickShift('day')">
+            ☀️ Дневная
+            <span class="shift-sub">08:00 — 20:00</span>
+          </button>
+          <button type="button" id="btnNight" class="shift-btn"
+                  onclick="pickShift('night')">
+            🌙 Ночная
+            <span class="shift-sub">20:00 — 08:00</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label>ФИО машиниста</label>
+        <input type="text" id="driver"
+               placeholder="Фамилия И.О."
+               autocomplete="name"
+               autocorrect="off"
+               autocapitalize="words">
+      </div>
+
+      <div>
+        <label>Номер маршрутного листа</label>
+        <input type="tel" id="routeNum"
+               inputmode="numeric"
+               pattern="[0-9]*"
+               placeholder="201">
+      </div>
+
+    </div>
+  </div>
+
+  <!-- БЛОК 2: Топливо -->
+  <div class="block">
+    <div class="block-header">
+      <div class="block-num">2</div>
+      <div class="block-title">Топливо</div>
+    </div>
+    <div class="block-body">
+
+      <div class="row2">
+        <div>
+          <label>Начало смены, л</label>
+          <input type="tel" id="fuelStart"
+                 inputmode="numeric"
+                 pattern="[0-9]*"
+                 placeholder="0"
+                 oninput="onFuel()"
+                 onchange="onFuel()">
+          <div id="fuelStartHint" class="auto-hint" style="margin-top:5px"></div>
+        </div>
+        <div>
+          <label>Заправка, л</label>
+          <input type="tel" id="fuelAdd"
+                 inputmode="numeric"
+                 pattern="[0-9]*"
+                 placeholder="0"
+                 value="0"
+                 oninput="onFuel()"
+                 onchange="onFuel()">
+        </div>
+      </div>
+
+      <div>
+        <label>Конец смены, л</label>
+        <input type="tel" id="fuelEnd"
+               inputmode="numeric"
+               pattern="[0-9]*"
+               placeholder="0"
+               oninput="onFuel()"
+               onchange="onFuel()">
+      </div>
+
+      <div>
+        <label>Фактический расход (считается само)</label>
+        <div class="auto-field" id="dispCons">—</div>
+        <div class="auto-hint">= (начало + заправка) − конец</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- БЛОК 3: Работа -->
+  <div class="block">
+    <div class="block-header">
+      <div class="block-num">3</div>
+      <div class="block-title">Работа за смену</div>
+    </div>
+    <div class="block-body" id="workBody"></div>
+    <div id="hoursCounter" class="hours-counter warn" style="display:none"></div>
+    <div style="padding:0 16px 16px">
+      <button type="button" class="add-btn"
+              onclick="addRow()">
+        ＋ Добавить вид работы
+      </button>
+    </div>
+  </div>
+
+  <!-- БЛОК 4: Итог -->
+  <div class="block">
+    <div class="block-header">
+      <div class="block-num">4</div>
+      <div class="block-title">Итог</div>
+    </div>
+    <div class="block-body">
+
+      <div class="totals">
+        <div class="total-box norm-box-total">
+          <div class="total-val" id="normTotal">—</div>
+          <div class="total-lbl">По норме, л</div>
+        </div>
+        <div class="total-box fact-box-total">
+          <div class="total-val" id="factTotal">—</div>
+          <div class="total-lbl">Факт. расход, л</div>
+        </div>
+      </div>
+
+      <div class="status ok" id="statusBox">
+        <div class="status-ico" id="statusIco">⏳</div>
+        <div>
+          <div class="status-main" id="statusMain">Заполните данные</div>
+          <div class="status-sub"  id="statusSub">Укажите остаток на конец смены</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <button type="button" id="saveBtn" onclick="doSave()">
+    СОХРАНИТЬ СМЕНУ
+  </button>
+
+</div>
+
+<!-- МОДАЛКА -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modalBox">
+    <div class="drag"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  ДАННЫЕ
+// ============================================================
+var GAS = 'https://script.google.com/macros/s/AKfycbyHFU0ItthyF7nQBoWRmACIJweaNCyYD8CYjO0QJBjvkl2SbmfDsCC6vbl4U6oNoMiE/exec';
+
+var NORMS = {
+  hot:19, man05:20, man510:22, man1020:30, man20:37,
+  tra05:30, tra510:48, tra1020:65, tra20:90
+};
+var LABELS = {
+  hot:'Горячий простой',
+  man05:'Маневровая 0–5 ваг.',
+  man510:'Маневровая 5–10 ваг.',
+  man1020:'Маневровая 10–20 ваг.',
+  man20:'Маневровая >20 ваг.',
+  tra05:'Поездная 0–5 ваг.',
+  tra510:'Поездная 5–10 ваг.',
+  tra1020:'Поездная 10–20 ваг.',
+  tra20:'Поездная >20 ваг.'
+};
+
+var selShift = 'day';
+var nextId   = 0;
+
+// ============================================================
+//  ИНИЦИАЛИЗАЦИЯ
+// ============================================================
+(function init() {
+  // Сегодняшняя дата
+  var d = new Date();
+  var y = d.getFullYear();
+  var m = ('0'+(d.getMonth()+1)).slice(-2);
+  var day = ('0'+d.getDate()).slice(-2);
+  document.getElementById('date').value = y+'-'+m+'-'+day;
+
+  // Первая строка работы
+  addRow();
+
+  // Отправить несохранённые смены при наличии интернета
+  flushPending();
+})();
+
+// Когда интернет появляется — автоматически отправляем накопленное
+window.addEventListener('online', function() { flushPending(); });
+
+// ============================================================
+//  СМЕНА
+// ============================================================
+function pickShift(s) {
+  selShift = s;
+  document.getElementById('btnDay').className   = 'shift-btn' + (s==='day'   ? ' on' : '');
+  document.getElementById('btnNight').className = 'shift-btn' + (s==='night' ? ' on' : '');
+}
+
+// ============================================================
+//  ТОПЛИВО
+// ============================================================
+function numVal(id) {
+  var raw = (document.getElementById(id).value || '').replace(/[^0-9.]/g, '');
+  if (raw === '') return NaN;
+  return parseFloat(raw);
+}
+
+function onFuel() {
+  var s = numVal('fuelStart');
+  var a = numVal('fuelAdd');
+  var e = numVal('fuelEnd');
+  if (isNaN(a)) a = 0;
+
+  if (!isNaN(s) && !isNaN(e)) {
+    document.getElementById('dispCons').textContent = (s + a - e).toFixed(1) + ' л';
+  } else {
+    document.getElementById('dispCons').textContent = '—';
+  }
+  recalc();
+}
+
+// ============================================================
+//  СТРОКИ РАБОТЫ
+// ============================================================
+function addRow() {
+  nextId++;
+  var id = nextId;
+
+  var types = [
+    ['hot',    '🔥 Горячий простой'],
+    ['man05',  '🔧 Маневровая 0–5 вагонов'],
+    ['man510', '🔧 Маневровая 5–10 вагонов'],
+    ['man1020','🔧 Маневровая 10–20 вагонов'],
+    ['man20',  '🔧 Маневровая >20 вагонов'],
+    ['tra05',  '🚂 Поездная 0–5 вагонов'],
+    ['tra510', '🚂 Поездная 5–10 вагонов'],
+    ['tra1020','🚂 Поездная 10–20 вагонов'],
+    ['tra20',  '🚂 Поездная >20 вагонов']
+  ];
+
+  var opts = '';
+  for (var i = 0; i < types.length; i++) {
+    opts += '<option value="'+types[i][0]+'">'+types[i][1]+'</option>';
+  }
+
+  var div = document.createElement('div');
+  div.className = 'work-row';
+  div.id = 'row'+id;
+  div.innerHTML =
+    '<div class="work-top">'+
+      '<select id="sel'+id+'">'+opts+'</select>'+
+      '<button type="button" class="del-btn" data-del="'+id+'">✕</button>'+
+    '</div>'+
+    '<div class="work-bot">'+
+      '<input type="tel" class="hours-inp" id="hrs'+id+'"'+
+        ' inputmode="numeric" pattern="[0-9]*"'+
+        ' placeholder="ч" value="">'+
+      '<div class="norm-box">'+
+        '<div class="norm-lbl">Норма</div>'+
+        '<div class="norm-val" id="nrm'+id+'">—</div>'+
+      '</div>'+
+    '</div>';
+
+  document.getElementById('workBody').appendChild(div);
+  recalc();
+}
+
+function delRow(id) {
+  var el = document.getElementById('row'+id);
+  if (el) { el.parentNode.removeChild(el); }
+  recalc();
+}
+
+// ============================================================
+//  ПЕРЕСЧЁТ
+// ============================================================
+function recalc() {
+  var normSum  = 0;
+  var totalHrs = 0;
+  var MAX_HRS  = 12;
+
+  // Собираем часы и нормы по строкам
+  var rowHours = []; // [{id, h}]
+  for (var i = 1; i <= nextId; i++) {
+    var sel = document.getElementById('sel'+i);
+    var hrs = document.getElementById('hrs'+i);
+    var nrm = document.getElementById('nrm'+i);
+    if (!sel || !hrs || !nrm) continue;
+
+    var h = parseFloat((hrs.value||'').replace(/[^0-9.]/g,''));
+    if (!isNaN(h) && h > 0) {
+      var n = NORMS[sel.value] * h;
+      normSum  += n;
+      totalHrs += h;
+      nrm.textContent = n.toFixed(1)+' л';
+      rowHours.push({id: i, h: h});
+    } else {
+      nrm.textContent = '—';
+      if (!isNaN(h)) rowHours.push({id: i, h: 0});
+    }
+  }
+
+  // Подсвечиваем строки превышения
+  // Находим сколько часов с конца дают превышение
+  var runSum = 0;
+  var overIds = {};
+  for (var j = 0; j < rowHours.length; j++) {
+    runSum += rowHours[j].h;
+    if (runSum > MAX_HRS) overIds[rowHours[j].id] = true;
+  }
+  for (var i = 1; i <= nextId; i++) {
+    var rowEl = document.getElementById('row'+i);
+    if (!rowEl) continue;
+    if (overIds[i]) rowEl.classList.add('over-limit');
+    else            rowEl.classList.remove('over-limit');
+  }
+
+  // Счётчик часов
+  var counter = document.getElementById('hoursCounter');
+  if (rowHours.length > 0) {
+    counter.style.display = 'flex';
+    var remaining = +(MAX_HRS - totalHrs).toFixed(2);
+    if (totalHrs > MAX_HRS) {
+      counter.className = 'hours-counter over';
+      counter.textContent = '⛔ Превышено время смены! Максимум 12 часов. Сейчас: ' + totalHrs.toFixed(1) + ' ч';
+    } else if (totalHrs === MAX_HRS) {
+      counter.className = 'hours-counter ok';
+      counter.textContent = '✅ Смена заполнена полностью ✓  (' + totalHrs.toFixed(1) + ' из 12 ч)';
+    } else {
+      counter.className = 'hours-counter warn';
+      counter.textContent = '⚠️ Использовано ' + totalHrs.toFixed(1) + ' из 12 часов. Не заполнено: ' + remaining.toFixed(1) + ' ч — проверьте данные.';
+    }
+  } else {
+    counter.style.display = 'none';
+  }
+
+  // Блокировка кнопки сохранения при превышении
+  var saveBtn = document.getElementById('saveBtn');
+  if (saveBtn) saveBtn.disabled = (totalHrs > MAX_HRS);
+
+  // нормативный итог
+  document.getElementById('normTotal').textContent = normSum > 0 ? normSum.toFixed(1)+' л' : '—';
+
+  // фактический расход
+  var s = numVal('fuelStart');
+  var a = numVal('fuelAdd'); if (isNaN(a)) a = 0;
+  var e = numVal('fuelEnd');
+  if (!isNaN(s) && !isNaN(e)) {
+    document.getElementById('factTotal').textContent = (s+a-e).toFixed(1)+' л';
+  } else {
+    document.getElementById('factTotal').textContent = '—';
+  }
+
+  // статус
+  showStatus(!isNaN(e) ? e : null);
+}
+
+// ============================================================
+//  СТАТУС
+// ============================================================
+function showStatus(end) {
+  var box  = document.getElementById('statusBox');
+  var ico  = document.getElementById('statusIco');
+  var main = document.getElementById('statusMain');
+  var sub  = document.getElementById('statusSub');
+  var btn  = document.getElementById('saveBtn');
+
+  if (end === null) {
+    box.className = 'status ok';
+    ico.textContent  = '⏳';
+    main.textContent = 'Ожидание данных';
+    sub.textContent  = 'Укажите остаток топлива на конец смены';
+    btn.disabled = false;
+    return;
+  }
+
+  if (end < 300) {
+    box.className = 'status crit';
+    ico.textContent  = '🚨';
+    main.textContent = 'КРИТИЧЕСКИЙ ОСТАТОК!';
+    sub.textContent  = 'Остаток '+end+' л — ниже минимума 300 л. Сохранение заблокировано.';
+    btn.disabled = true;
+  } else if (end < 800) {
+    box.className = 'status warn';
+    ico.textContent  = '⚠️';
+    main.textContent = 'Нужна заправка';
+    sub.textContent  = 'Остаток '+end+' л — уведомите командира взвода.';
+    btn.disabled = false;
+  } else {
+    box.className = 'status ok';
+    ico.textContent  = '✅';
+    main.textContent = 'Всё в норме';
+    sub.textContent  = 'Остаток '+end+' л — выше минимума.';
+    btn.disabled = false;
+  }
+}
+
+// ============================================================
+//  АВТОЗАПОЛНЕНИЕ ТОПЛИВА НАЧАЛА ИЗ ПОСЛЕДНЕЙ СМЕНЫ
+// ============================================================
+function onLocoChange() {
+  var locoVal = document.getElementById('loco').value;
+  var hint    = document.getElementById('fuelStartHint');
+  var field   = document.getElementById('fuelStart');
+
+  if (!locoVal) {
+    hint.textContent = '';
+    return;
+  }
+
+  hint.textContent = '⏳ Загружаем данные...';
+  hint.style.color = '';
+
+  fetch(GAS + '?action=getAll')
+    .then(function(res) { return res.json(); })
+    .then(function(json) {
+      var raw = Array.isArray(json) ? json : (json.data || json.records || []);
+
+      // Нормализуем и фильтруем строки по тепловозу
+      var rows = [];
+      if (raw.length > 0 && Array.isArray(raw[0])) {
+        // Формат массив массивов — первая строка заголовки
+        rows = raw.slice(1).filter(function(r) {
+          return r.length > 0 && String(r[2]).replace(/\D/g,'') === locoVal;
+        });
+      } else if (raw.length > 0 && typeof raw[0] === 'object') {
+        rows = raw.filter(function(r) {
+          return String(r.loco || '').replace(/\D/g,'') === locoVal;
+        });
+      }
+
+      if (!rows.length) {
+        hint.textContent = 'Введите начальный остаток вручную';
+        hint.style.color = '#8b91aa';
+        return;
+      }
+
+      // Берём последнюю строку
+      var last = rows[rows.length - 1];
+      var fuelEnd, dateStr;
+
+      if (Array.isArray(last)) {
+        fuelEnd = parseFloat(last[6]);
+        // Нормализуем дату: ISO → DD.MM.YYYY
+        var raw0 = String(last[0] || '');
+        if (/^\d{4}-\d{2}-\d{2}/.test(raw0)) {
+          var parts = raw0.split('T')[0].split('-');
+          dateStr = parts[2] + '.' + parts[1] + '.' + parts[0];
+        } else {
+          dateStr = raw0;
+        }
+      } else {
+        fuelEnd = parseFloat(last.fuelEnd);
+        dateStr = String(last.date || '');
+      }
+
+      if (isNaN(fuelEnd)) {
+        hint.textContent = 'Введите начальный остаток вручную';
+        hint.style.color = '#8b91aa';
+        return;
+      }
+
+      field.value = fuelEnd;
+      onFuel();
+      hint.textContent = '✅ Автозаполнено из предыдущей смены (' + dateStr + ')';
+      hint.style.color = '#22c55e';
+    })
+    .catch(function() {
+      hint.textContent = 'Нет связи — введите начальный остаток вручную';
+      hint.style.color = '#f59e0b';
+    });
+}
+
+// ============================================================
+//  СОХРАНИТЬ
+// ============================================================
+function doSave() {
+  var loco   = document.getElementById('loco').value;
+  var date   = document.getElementById('date').value;
+  var driver   = (document.getElementById('driver').value||'').replace(/^\s+|\s+$/g,'');
+  var routeNum = (document.getElementById('routeNum').value||'').trim();
+  var s = numVal('fuelStart');
+  var a = numVal('fuelAdd'); if (isNaN(a)) a = 0;
+  var e = numVal('fuelEnd');
+
+  if (!loco)        { alert('Укажите номер тепловоза');         return; }
+  if (!date)        { alert('Укажите дату');                    return; }
+  if (!driver)      { alert('Укажите ФИО машиниста');              return; }
+  if (!routeNum)    { alert('Укажите номер маршрутного листа');    return; }
+  if (isNaN(s))     { alert('Укажите топливо на начало смены');    return; }
+  if (isNaN(e))     { alert('Укажите топливо на конец смены');  return; }
+  if (e < 300)      { alert('Критический остаток — сохранение заблокировано'); return; }
+
+  var fact = s + a - e;
+  var normSum = 0, totalHrs = 0;
+  var workRows = [];
+
+  for (var i = 1; i <= nextId; i++) {
+    var sel = document.getElementById('sel'+i);
+    var hrs = document.getElementById('hrs'+i);
+    if (!sel || !hrs) continue;
+    var h = parseFloat((hrs.value||'').replace(/[^0-9.]/g,''));
+    if (!isNaN(h) && h > 0) {
+      var n = NORMS[sel.value] * h;
+      normSum  += n;
+      totalHrs += h;
+      workRows.push({ lbl: LABELS[sel.value], h: h, n: n });
+    }
+  }
+
+  var dateFmt   = date.split('-').reverse().join('.');
+  var shiftLbl  = selShift === 'day' ? 'Дневная (08:00–20:00)' : 'Ночная (20:00–08:00)';
+  var stCode    = e < 800 ? 'warning' : 'ok';
+  var stClass   = e < 800 ? 'warn'    : 'ok';
+  var stText    = e < 800 ? '⚠️ Остаток менее 800 л' : '✅ Остаток в норме';
+
+  var payload = {
+    date:       dateFmt,
+    shift:      selShift === 'day' ? 'Дневная' : 'Ночная',
+    loco:       loco,
+    driver:     driver,
+    fuelStart:  s,
+    refuel:     a,
+    fuelEnd:    e,
+    fuelActual: parseFloat(fact.toFixed(1)),
+    fuelNorm:   parseFloat(normSum.toFixed(1)),
+    totalHours: totalHrs,
+    works:      workRows.map(function(r){ return r.lbl+' '+r.h+'ч'; }).join(', '),
+    status:     stCode,
+    routeNum:   routeNum,
+    savedAt:    new Date().toISOString()
+  };
+
+  // Строим модалку
+  var wrHtml = '';
+  for (var j = 0; j < workRows.length; j++) {
+    wrHtml += '<div class="mrow"><span class="ml">'+workRows[j].lbl+' × '+workRows[j].h+' ч</span>'+
+              '<span class="mr">'+workRows[j].n.toFixed(1)+' л</span></div>';
+  }
+  if (!wrHtml) wrHtml = '<div style="color:#6b7194;font-size:13px;padding:8px 0">Виды работ не указаны</div>';
+
+  var refuelRow = a > 0
+    ? '<div class="mrow"><span class="ml">Заправка</span><span class="mr" style="color:#10b981">+'+a+' л</span></div>'
+    : '';
+
+  document.getElementById('modalBox').innerHTML =
+    '<div class="drag"></div>'+
+    '<div class="modal-ttl">📋 Итог смены</div>'+
+    '<div class="modal-status '+stClass+'">'+stText+'</div>'+
+
+    '<div class="msect">'+
+      '<div class="msect-ttl">Смена</div>'+
+      '<div class="mrow"><span class="ml">Тепловоз</span><span class="mr">ТЭМ18ДМ № '+loco+'</span></div>'+
+      '<div class="mrow"><span class="ml">Дата</span><span class="mr">'+dateFmt+'</span></div>'+
+      '<div class="mrow"><span class="ml">Смена</span><span class="mr">'+shiftLbl+'</span></div>'+
+      '<div class="mrow"><span class="ml">Машинист</span><span class="mr">'+driver+'</span></div>'+
+      '<div class="mrow"><span class="ml">Маршрутный лист</span><span class="mr">№ '+routeNum+'</span></div>'+
+    '</div>'+
+
+    '<div class="msect">'+
+      '<div class="msect-ttl">Топливо</div>'+
+      '<div class="mrow"><span class="ml">Начало</span><span class="mr">'+s+' л</span></div>'+
+      refuelRow+
+      '<div class="mrow"><span class="ml">Конец</span><span class="mr">'+e+' л</span></div>'+
+      '<div class="mrow"><span class="ml">Расход факт.</span><span class="mr" style="color:#4f7cff">'+fact.toFixed(1)+' л</span></div>'+
+    '</div>'+
+
+    '<div class="msect">'+
+      '<div class="msect-ttl">Работа</div>'+
+      wrHtml+
+      '<div class="mrow" style="border-top:1px solid #e2e5ef;padding-top:10px">'+
+        '<span class="ml">Норма итого</span><span class="mr">'+normSum.toFixed(1)+' л</span>'+
+      '</div>'+
+    '</div>'+
+
+    '<div class="send-status" id="sendSt">⏳ Сохранение...</div>'+
+    '<button type="button" class="modal-close" id="modalCloseBtn">Закрыть</button>';
+
+  document.getElementById('overlay').className = 'overlay show';
+  sendData(payload);
+}
+
+// ============================================================
+//  ЛОКАЛЬНОЕ ХРАНИЛИЩЕ
+// ============================================================
+var PENDING_KEY = 'pending_shifts';
+
+function getPending() {
+  try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+
+function savePending(arr) {
+  localStorage.setItem(PENDING_KEY, JSON.stringify(arr));
+}
+
+function addPending(data) {
+  var arr = getPending();
+  arr.push(data);
+  savePending(arr);
+}
+
+function removePending(data) {
+  var arr = getPending().filter(function(item) {
+    return JSON.stringify(item) !== JSON.stringify(data);
+  });
+  savePending(arr);
+}
+
+// Показать баннер вверху страницы
+function showBanner(msg, color) {
+  var existing = document.getElementById('offlineBanner');
+  if (existing) existing.remove();
+  var b = document.createElement('div');
+  b.id = 'offlineBanner';
+  b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;padding:12px 16px;'
+    + 'font-size:14px;font-weight:600;text-align:center;color:#fff;'
+    + 'background:' + color + ';box-shadow:0 2px 8px rgba(0,0,0,0.2)';
+  b.textContent = msg;
+  document.body.prepend(b);
+  setTimeout(function() { if (b.parentNode) b.remove(); }, 5000);
+}
+
+// Отправить все несохранённые смены
+function flushPending() {
+  var pending = getPending();
+  if (!pending.length) return;
+  if (!navigator.onLine) return;
+
+  var sent = 0;
+  var total = pending.length;
+  var remaining = pending.slice(); // копия
+
+  function tryNext() {
+    if (!remaining.length) {
+      if (sent > 0) showBanner('✅ Отправлено ' + sent + ' смен из локального хранилища', '#10b981');
+      return;
+    }
+    var item = remaining.shift();
+    fetch(GAS, {
+      method:  'POST',
+      mode:    'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(item)
+    }).then(function() {
+      removePending(item);
+      sent++;
+      tryNext();
+    }).catch(function() {
+      // Нет связи — оставляем остаток и прекращаем
+    });
+  }
+
+  tryNext();
+}
+
+// ============================================================
+//  ОТПРАВКА
+// ============================================================
+function sendData(data) {
+  var el = document.getElementById('sendSt');
+
+  // 1. Сохраняем локально до отправки
+  addPending(data);
+
+  // 2. Если офлайн — сразу сообщаем
+  if (!navigator.onLine) {
+    if (el) {
+      el.textContent = '📵 Нет связи. Смена сохранена локально и будет отправлена автоматически когда появится интернет';
+      el.style.background = 'rgba(245,158,11,0.1)';
+      el.style.color = '#b45309';
+      el.style.borderColor = 'rgba(245,158,11,0.3)';
+    }
+    return;
+  }
+
+  // 3. Есть интернет — отправляем
+  fetch(GAS, {
+    method:  'POST',
+    mode:    'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify(data)
+  }).then(function() {
+    removePending(data);
+    if (!el) return;
+    el.textContent = '✅ Смена сохранена в Google Sheets';
+    el.style.background = 'rgba(16,185,129,0.1)';
+    el.style.color = '#10b981';
+    el.style.borderColor = 'rgba(16,185,129,0.3)';
+  }).catch(function() {
+    // Связь пропала в процессе — данные уже в localStorage
+    if (!el) return;
+    el.textContent = '📵 Нет связи. Смена сохранена локально и будет отправлена автоматически когда появится интернет';
+    el.style.background = 'rgba(245,158,11,0.1)';
+    el.style.color = '#b45309';
+    el.style.borderColor = 'rgba(245,158,11,0.3)';
+  });
+}
+
+function closeModal() {
+  document.getElementById('overlay').className = 'overlay';
+}
+
+// ============================================================
+//  EVENT DELEGATION — надёжная работа на мобиле
+// ============================================================
+(function setupDelegation() {
+  var workBody = document.getElementById('workBody');
+  var overlay  = document.getElementById('overlay');
+
+  // ── del-btn: click + touchend ──────────────────────────────
+  function handleDel(e) {
+    var btn = e.target.closest ? e.target.closest('[data-del]')
+                                : (e.target.getAttribute('data-del') ? e.target : null);
+    if (!btn) return;
+    if (e.type === 'touchend') e.preventDefault(); // отменяем ghost click
+    delRow(parseInt(btn.getAttribute('data-del'), 10));
+  }
+  workBody.addEventListener('touchend', handleDel, { passive: false });
+  workBody.addEventListener('click',    handleDel);
+
+  // ── select change + hours input ────────────────────────────
+  workBody.addEventListener('change', function(e) {
+    if (e.target.tagName === 'SELECT' || e.target.classList.contains('hours-inp')) recalc();
+  });
+  workBody.addEventListener('input', function(e) {
+    if (e.target.classList.contains('hours-inp')) recalc();
+  });
+
+  // ── overlay: закрытие по фону и по кнопке Закрыть ────────────
+  function handleOverlay(e) {
+    if (e.target === overlay) {
+      if (e.type === 'touchend') e.preventDefault();
+      closeModal();
+    }
+    // кнопка "Закрыть" внутри модалки (создаётся динамически)
+    if (e.target && e.target.id === 'modalCloseBtn') {
+      if (e.type === 'touchend') e.preventDefault();
+      closeModal();
+    }
+  }
+  overlay.addEventListener('touchend', handleOverlay, { passive: false });
+  overlay.addEventListener('click',    handleOverlay);
+})();
+</script>
+</body>
+</html>

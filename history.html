@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ГСМ — История смен</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: #f0f2f7;
+  color: #1a1d2e;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  padding-bottom: 100px;
+}
+
+/* ШАПКА */
+.header {
+  background: #fff;
+  border-bottom: 1px solid #e2e5ef;
+  padding: 14px 16px;
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-icon {
+  width: 38px; height: 38px; background: #4f7cff;
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.header-title { font-size: 16px; font-weight: 700; }
+.header-sub   { font-size: 12px; color: #6b7194; margin-top: 1px; }
+
+/* КОНТЕЙНЕР */
+.container { padding: 14px; max-width: 600px; margin: 0 auto; }
+
+/* КАРТОЧКА */
+.card {
+  background: #fff; border: 1px solid #e2e5ef; border-radius: 16px;
+  margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); overflow: hidden;
+}
+.card-header {
+  padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid #e2e5ef; background: #f7f8fc;
+}
+.card-title {
+  font-size: 13px; font-weight: 700; color: #6b7194;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.card-count {
+  margin-left: auto; font-size: 12px; font-weight: 600; color: #4f7cff;
+  background: rgba(79,124,255,0.1); padding: 3px 8px; border-radius: 6px;
+}
+
+/* ФИЛЬТР */
+.filter-row { padding: 14px 16px; }
+.filter-row label { display: block; font-size: 12px; color: #6b7194; font-weight: 600; margin-bottom: 6px; }
+.filter-row select {
+  width: 100%; background: #f7f8fc; border: 1.5px solid #e2e5ef;
+  border-radius: 10px; color: #1a1d2e; font-size: 14px; font-weight: 600;
+  padding: 10px 12px; outline: none; font-family: inherit;
+  appearance: none; -webkit-appearance: none;
+}
+.filter-row select:focus { border-color: #4f7cff; }
+
+/* СПИСОК СМЕН */
+.shift-list { padding: 0 12px 12px; }
+
+.shift-item {
+  background: #f7f8fc; border: 1px solid #e2e5ef; border-radius: 12px;
+  padding: 12px 14px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px;
+}
+.shift-item.edited { border-color: #4f7cff; background: #f0f4ff; }
+
+.shift-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shift-date { font-size: 15px; font-weight: 700; }
+.shift-type { font-size: 12px; color: #6b7194; font-weight: 500; }
+
+.status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.dot-ok       { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.5); }
+.dot-warning  { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.5); }
+.dot-critical { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.5); }
+.dot-unknown  { background: #9ca3af; }
+
+.shift-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.shift-cell { display: flex; flex-direction: column; gap: 2px; }
+.cell-lbl { font-size: 11px; color: #6b7194; font-weight: 500; }
+.cell-val { font-size: 15px; font-weight: 700; }
+.cell-val.accent { color: #4f7cff; }
+.cell-val.green  { color: #22c55e; }
+.cell-val.yellow { color: #f59e0b; }
+.cell-val.red    { color: #ef4444; }
+
+.shift-driver { font-size: 13px; color: #6b7194; padding-top: 4px; border-top: 1px solid #e2e5ef; }
+
+/* КНОПКИ РЕДАКТИРОВАНИЯ */
+.edit-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.edit-timer { font-size: 11px; color: #4f7cff; font-weight: 600; }
+.edit-btn {
+  padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 700;
+  border: 1.5px solid #4f7cff; background: rgba(79,124,255,0.08);
+  color: #4f7cff; cursor: pointer; font-family: inherit; touch-action: manipulation;
+}
+.edit-btn:active { background: rgba(79,124,255,0.2); }
+.edit-locked { font-size: 12px; color: #9ca3af; font-style: italic; }
+
+/* ПУСТОЙ / ЗАГРУЗКА */
+.empty-state { text-align: center; padding: 40px 20px; color: #6b7194; }
+.empty-state .e-ico { font-size: 40px; margin-bottom: 10px; }
+.empty-state .e-txt { font-size: 15px; font-weight: 600; }
+.empty-state .e-sub { font-size: 13px; margin-top: 4px; }
+
+/* КНОПКА НАЗАД */
+.back-btn {
+  display: block; width: 100%; min-height: 54px; padding: 14px;
+  background: #fff; border: 1.5px solid #4f7cff; border-radius: 14px;
+  color: #4f7cff; font-size: 16px; font-weight: 700; font-family: inherit;
+  cursor: pointer; text-align: center; text-decoration: none;
+  touch-action: manipulation; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* МОДАЛ РЕДАКТИРОВАНИЯ */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.5);
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+.modal-sheet {
+  background: #fff; border-radius: 20px 20px 0 0; width: 100%; max-width: 600px;
+  max-height: 90vh; overflow-y: auto; padding: 20px 20px 40px;
+  transform: translateY(30px); transition: transform 0.25s;
+}
+.modal-overlay.show .modal-sheet { transform: translateY(0); }
+.drag { width: 40px; height: 4px; background: #e2e5ef; border-radius: 2px; margin: 0 auto 18px; }
+.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.modal-sub { font-size: 13px; color: #6b7194; margin-bottom: 20px; }
+
+.form-field { margin-bottom: 16px; }
+.form-field label { display: block; font-size: 12px; color: #6b7194; font-weight: 600; margin-bottom: 6px; }
+.form-field input {
+  width: 100%; background: #f7f8fc; border: 1.5px solid #e2e5ef;
+  border-radius: 10px; color: #1a1d2e; font-size: 16px; font-weight: 600;
+  padding: 12px 14px; outline: none; font-family: inherit;
+}
+.form-field input:focus { border-color: #4f7cff; }
+
+.form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+
+.calculated-row {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #f7f8fc; border: 1px solid #e2e5ef; border-radius: 10px;
+  padding: 12px 14px; margin-bottom: 20px;
+}
+.calc-lbl { font-size: 13px; color: #6b7194; }
+.calc-val { font-size: 18px; font-weight: 700; color: #4f7cff; }
+
+.modal-btns { display: flex; gap: 10px; }
+.btn-cancel {
+  flex: 1; min-height: 50px; padding: 14px; background: #f7f8fc;
+  border: 1.5px solid #e2e5ef; border-radius: 10px; font-size: 16px;
+  font-weight: 600; font-family: inherit; cursor: pointer;
+}
+.btn-save {
+  flex: 2; min-height: 50px; padding: 14px; background: #4f7cff;
+  border: none; border-radius: 10px; color: #fff; font-size: 16px;
+  font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.btn-save:disabled { background: #e2e5ef; color: #9ca3af; cursor: not-allowed; }
+
+.save-status {
+  text-align: center; padding: 12px; border-radius: 10px; font-size: 14px;
+  font-weight: 600; margin-bottom: 14px; background: #f7f8fc; color: #6b7194;
+  border: 1px solid #e2e5ef; display: none;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">📋</div>
+    <div>
+      <div class="header-title">История смен</div>
+      <div class="header-sub">Последние 30 записей</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Тепловоз</div>
+    </div>
+    <div class="filter-row">
+      <label>Выберите тепловоз</label>
+      <select id="locoSelect" onchange="loadHistory()">
+        <option value="">— все тепловозы —</option>
+        <option value="3477">ТЭМ18ДМ № 3477</option>
+        <option value="3492">ТЭМ18ДМ № 3492</option>
+        <option value="3246">ТЭМ18ДМ № 3246</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Смены</div>
+      <div class="card-count" id="shiftCount">—</div>
+    </div>
+    <div class="shift-list" id="shiftList">
+      <div class="empty-state">
+        <div class="e-ico">🚂</div>
+        <div class="e-txt">Выберите тепловоз</div>
+        <div class="e-sub">Данные загрузятся автоматически</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div style="padding: 0 14px; max-width: 600px; margin: 0 auto;">
+  <a class="back-btn" href="index.html">← Вернуться к форме</a>
+</div>
+
+<!-- МОДАЛ РЕДАКТИРОВАНИЯ -->
+<div class="modal-overlay" id="editOverlay" onclick="overlayTap(event)">
+  <div class="modal-sheet" id="editSheet">
+    <div class="drag"></div>
+    <div class="modal-title">✏️ Редактировать смену</div>
+    <div class="modal-sub" id="editSub"></div>
+
+    <div class="form-row2">
+      <div class="form-field" style="margin:0">
+        <label>Начало смены, л</label>
+        <input type="tel" id="eFuelStart" inputmode="numeric" oninput="recalcEdit()">
+      </div>
+      <div class="form-field" style="margin:0">
+        <label>Заправка, л</label>
+        <input type="tel" id="eRefuel" inputmode="numeric" oninput="recalcEdit()">
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label>Конец смены, л</label>
+      <input type="tel" id="eFuelEnd" inputmode="numeric" oninput="recalcEdit()">
+    </div>
+
+    <div class="calculated-row">
+      <span class="calc-lbl">Расход (считается автоматически)</span>
+      <span class="calc-val" id="eCalcFact">— л</span>
+    </div>
+
+    <div class="form-row2">
+      <div class="form-field" style="margin:0">
+        <label>Норма расхода, л</label>
+        <input type="tel" id="eFuelNorm" inputmode="numeric">
+      </div>
+      <div class="form-field" style="margin:0">
+        <label>№ маршрутного листа</label>
+        <input type="tel" id="eRouteNum" inputmode="numeric">
+      </div>
+    </div>
+    <br>
+
+    <div class="save-status" id="editStatus"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeEdit()">Отмена</button>
+      <button class="btn-save" id="editSaveBtn" onclick="submitEdit()">Сохранить изменения</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const GAS = 'https://script.google.com/macros/s/AKfycbyHFU0ItthyF7nQBoWRmACIJweaNCyYD8CYjO0QJBjvkl2SbmfDsCC6vbl4U6oNoMiE/exec';
+  const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 часа
+  let currentRecord = null;
+
+  function normDate(raw) {
+    if (raw == null) return '';
+    const s = String(raw).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      const [y, mo, d] = s.split('T')[0].split('-');
+      return `${d}.${mo}.${y}`;
+    }
+    if (/^\d{1,2}\.\d{1,2}\.\d{2}$/.test(s)) {
+      const [d, mo, y] = s.split('.');
+      return `${d.padStart(2,'0')}.${mo.padStart(2,'0')}.20${y}`;
+    }
+    return s;
+  }
+
+  // Сколько времени осталось до блокировки (мс)
+  function msLeft(savedAt) {
+    if (!savedAt) return 0;
+    const saved = new Date(savedAt).getTime();
+    if (isNaN(saved)) return 0;
+    return Math.max(0, saved + EDIT_WINDOW_MS - Date.now());
+  }
+
+  function formatTimeLeft(ms) {
+    if (ms <= 0) return '';
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    if (h > 0) return `ещё ${h} ч ${m} мин`;
+    return `ещё ${m} мин`;
+  }
+
+  function getDotClass(s) {
+    return s === 'ok' ? 'dot-ok' : s === 'warning' ? 'dot-warning' : s === 'critical' ? 'dot-critical' : 'dot-unknown';
+  }
+  function getFuelClass(s) {
+    return s === 'ok' ? 'green' : s === 'warning' ? 'yellow' : s === 'critical' ? 'red' : '';
+  }
+
+  function renderShifts(shifts) {
+    const list  = document.getElementById('shiftList');
+    const count = document.getElementById('shiftCount');
+
+    if (!shifts.length) {
+      count.textContent = '0 смен';
+      list.innerHTML = `<div class="empty-state"><div class="e-ico">🔍</div><div class="e-txt">Смен не найдено</div><div class="e-sub">Для этого тепловоза нет записей</div></div>`;
+      return;
+    }
+
+    count.textContent = shifts.length + ' смен';
+    list.innerHTML = shifts.map((r, idx) => {
+      const dot      = getDotClass(r.status);
+      const fuelCls  = getFuelClass(r.status);
+      const icon     = (r.shift || '').toLowerCase().includes('ночн') ? '🌙' : '☀️';
+      const remaining = msLeft(r.savedAt);
+      const canEdit  = remaining > 0;
+      const timeStr  = canEdit ? formatTimeLeft(remaining) : '';
+
+      const refuelHtml = parseFloat(r.refuel) > 0
+        ? `<div class="shift-cell"><div class="cell-lbl">Заправка</div><div class="cell-val green">+${r.refuel} л</div></div>`
+        : `<div class="shift-cell"><div class="cell-lbl">Начало смены</div><div class="cell-val">${r.fuelStart ?? '—'} л</div></div>`;
+
+      const editHtml = canEdit
+        ? `<div class="edit-row">
+             <span class="edit-timer">⏱ ${timeStr}</span>
+             <button class="edit-btn" onclick="openEdit(${idx})">✏️ Редактировать</button>
+           </div>`
+        : `<div class="edit-row"><span class="edit-locked">🔒 Редактирование — только командир взвода</span></div>`;
+
+      return `<div class="shift-item" id="sitem-${idx}">
+        <div class="shift-top">
+          <span class="shift-date">${r.date || '—'}</span>
+          <span class="shift-type">${icon} ${r.shift || '—'}</span>
+          <span class="status-dot ${dot}"></span>
+        </div>
+        <div class="shift-grid">
+          <div class="shift-cell">
+            <div class="cell-lbl">Расход факт.</div>
+            <div class="cell-val accent">${r.fuelActual ?? '—'} л</div>
+          </div>
+          <div class="shift-cell">
+            <div class="cell-lbl">Остаток на конец</div>
+            <div class="cell-val ${fuelCls}">${r.fuelEnd ?? '—'} л</div>
+          </div>
+          <div class="shift-cell">
+            <div class="cell-lbl">По норме</div>
+            <div class="cell-val">${r.fuelNorm ?? '—'} л</div>
+          </div>
+          ${refuelHtml}
+        </div>
+        <div class="shift-driver">👤 ${r.driver || '—'}${r.routeNum ? ' · МЛ №' + r.routeNum : ''}</div>
+        ${editHtml}
+      </div>`;
+    }).join('');
+
+    // Сохраняем массив в window для доступа по индексу
+    window._shifts = shifts;
+  }
+
+  // ── РЕДАКТИРОВАНИЕ ────────────────────────────────────────────
+  function openEdit(idx) {
+    const r = window._shifts[idx];
+    if (!r) return;
+    currentRecord = r;
+
+    document.getElementById('editSub').textContent =
+      `Тепловоз № ${r.loco} · ${r.date} · ${r.shift}`;
+    document.getElementById('eFuelStart').value = r.fuelStart ?? '';
+    document.getElementById('eRefuel').value    = r.refuel    ?? 0;
+    document.getElementById('eFuelEnd').value   = r.fuelEnd   ?? '';
+    document.getElementById('eFuelNorm').value  = r.fuelNorm  ?? '';
+    document.getElementById('eRouteNum').value  = r.routeNum  ?? '';
+
+    recalcEdit();
+
+    const status = document.getElementById('editStatus');
+    status.style.display = 'none';
+    status.textContent = '';
+    document.getElementById('editSaveBtn').disabled = false;
+
+    document.getElementById('editOverlay').classList.add('show');
+  }
+
+  function closeEdit() {
+    document.getElementById('editOverlay').classList.remove('show');
+    currentRecord = null;
+  }
+
+  function overlayTap(e) {
+    if (e.target === document.getElementById('editOverlay')) closeEdit();
+  }
+
+  function recalcEdit() {
+    const s = parseFloat(document.getElementById('eFuelStart').value) || 0;
+    const a = parseFloat(document.getElementById('eRefuel').value)    || 0;
+    const e = parseFloat(document.getElementById('eFuelEnd').value)   || 0;
+    const fact = s + a - e;
+    document.getElementById('eCalcFact').textContent =
+      (s > 0 || e > 0) ? fact.toFixed(1) + ' л' : '— л';
+  }
+
+  function submitEdit() {
+    if (!currentRecord) return;
+
+    const s     = parseFloat(document.getElementById('eFuelStart').value);
+    const a     = parseFloat(document.getElementById('eRefuel').value)    || 0;
+    const e     = parseFloat(document.getElementById('eFuelEnd').value);
+    const norm  = parseFloat(document.getElementById('eFuelNorm').value)  || 0;
+    const route = document.getElementById('eRouteNum').value.trim();
+
+    if (isNaN(s) || isNaN(e)) { alert('Укажите начало и конец смены'); return; }
+
+    const fact   = +(s + a - e).toFixed(1);
+    const status = e < 300 ? 'critical' : e < 800 ? 'warning' : 'ok';
+
+    const payload = {
+      action: 'update',
+      key: {
+        date:  currentRecord.date,
+        loco:  currentRecord.loco,
+        shift: currentRecord.shift,
+      },
+      data: {
+        fuelStart:  s,
+        refuel:     a,
+        fuelEnd:    e,
+        fuelActual: fact,
+        fuelNorm:   norm,
+        routeNum:   route,
+        status:     status,
+      }
+    };
+
+    const btn    = document.getElementById('editSaveBtn');
+    const stEl   = document.getElementById('editStatus');
+    btn.disabled = true;
+    stEl.style.display = 'block';
+    stEl.textContent   = '⏳ Сохранение...';
+    stEl.style.color   = '#6b7194';
+
+    fetch(GAS, {
+      method:  'POST',
+      mode:    'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(payload)
+    }).then(() => {
+      stEl.textContent = '✅ Изменения отправлены';
+      stEl.style.color = '#22c55e';
+      // Обновляем карточку локально
+      const updated = { ...currentRecord, fuelStart: s, refuel: a, fuelEnd: e,
+                        fuelActual: fact, fuelNorm: norm, routeNum: route, status };
+      const idx = window._shifts.findIndex(r =>
+        r.date === currentRecord.date && r.loco === currentRecord.loco && r.shift === currentRecord.shift);
+      if (idx !== -1) window._shifts[idx] = updated;
+      setTimeout(() => { closeEdit(); renderShifts(window._shifts); }, 1200);
+    }).catch(() => {
+      stEl.textContent = '❌ Ошибка отправки. Проверьте связь.';
+      stEl.style.color = '#ef4444';
+      btn.disabled = false;
+    });
+  }
+
+  // ── ЗАГРУЗКА ─────────────────────────────────────────────────
+  function loadHistory() {
+    const locoVal = document.getElementById('locoSelect').value;
+    const list    = document.getElementById('shiftList');
+    const count   = document.getElementById('shiftCount');
+
+    list.innerHTML = `<div class="empty-state"><div class="e-ico">⏳</div><div class="e-txt">Загрузка...</div><div class="e-sub">Получаем данные из Google Sheets</div></div>`;
+    count.textContent = '…';
+
+    fetch(GAS + '?action=getAll')
+      .then(r => r.json())
+      .then(json => {
+        let raw = Array.isArray(json) ? json : (json.data || json.records || []);
+        let rows = [];
+
+        if (raw.length > 0 && Array.isArray(raw[0])) {
+          rows = raw.slice(1).filter(r => r.length > 0 && r[0]).map(r => ({
+            date:       normDate(r[0]),
+            shift:      String(r[1]  || ''),
+            loco:       String(r[2]  || ''),
+            driver:     String(r[3]  || ''),
+            fuelStart:  parseFloat(r[4])  || 0,
+            refuel:     parseFloat(r[5])  || 0,
+            fuelEnd:    parseFloat(r[6])  || 0,
+            fuelActual: parseFloat(r[7])  || 0,
+            fuelNorm:   parseFloat(r[8])  || 0,
+            works:      String(r[9]  || ''),
+            status:     String(r[10] || ''),
+            routeNum:   r[11] != null ? String(r[11]) : '',
+            savedAt:    r[12] != null ? String(r[12]) : '',
+          }));
+        } else if (raw.length > 0 && typeof raw[0] === 'object') {
+          rows = raw.map(r => ({ ...r, date: normDate(r.date) }));
+        }
+
+        if (locoVal) {
+          rows = rows.filter(r => String(r.loco).replace(/\D/g, '') === locoVal);
+        }
+
+        renderShifts(rows.slice(-30).reverse());
+      })
+      .catch(() => {
+        count.textContent = '—';
+        list.innerHTML = `<div class="empty-state"><div class="e-ico">📵</div><div class="e-txt">Нет связи</div><div class="e-sub">Проверьте подключение к интернету</div></div>`;
+      });
+  }
+
+  loadHistory();
+</script>
+</body>
+</html>

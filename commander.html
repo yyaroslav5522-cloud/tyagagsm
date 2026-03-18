@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ГСМ — Командир взвода</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx/build/index.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #4f7cff;
+    --accent2: #3a5fd9;
+    --text: #e8eaf0;
+    --text2: #8b91aa;
+    --green: #22c55e;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    padding-bottom: 60px;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon { font-size: 22px; }
+  .header-title { font-size: 18px; font-weight: 700; }
+  .header-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .header-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    transition: background 0.2s;
+  }
+  .header-link:hover { background: rgba(79,124,255,0.1); }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+  }
+  .card-header {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .card-body { padding: 18px; }
+
+  /* LOAD + FILTERS */
+  .controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-group label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .ctrl-group select,
+  .ctrl-group input[type="date"] {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 160px;
+  }
+  .ctrl-group select:focus,
+  .ctrl-group input:focus { border-color: var(--accent); }
+
+  .btn {
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-primary:disabled { background: var(--surface2); color: var(--text2); cursor: not-allowed; border: 1px solid var(--border); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1.5px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-green  { background: rgba(34,197,94,0.15);  color: var(--green);  border: 1.5px solid rgba(34,197,94,0.3);  }
+  .btn-green:hover  { background: rgba(34,197,94,0.25); }
+  .btn-yellow { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1.5px solid rgba(245,158,11,0.3); }
+  .btn-yellow:hover { background: rgba(245,158,11,0.25); }
+  .btn-blue   { background: rgba(79,124,255,0.15); color: var(--accent); border: 1.5px solid rgba(79,124,255,0.3); }
+  .btn-blue:hover   { background: rgba(79,124,255,0.25); }
+
+  /* DENSITY SWITCHER */
+  .density-group { display: flex; gap: 0; border-radius: var(--radius-sm); overflow: hidden; border: 1.5px solid var(--border); }
+  .density-btn {
+    flex: 1; padding: 9px 12px; font-size: 13px; font-weight: 600;
+    background: var(--surface2); color: var(--text2);
+    border: none; cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .density-btn:first-child { border-right: 1px solid var(--border); }
+  .density-btn.active-winter { background: #1e3a5f; color: #60a5fa; }
+  .density-btn.active-summer { background: #1a3a2a; color: #4ade80; }
+
+  /* STATS */
+  .stats-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .stat-box {
+    flex: 1;
+    min-width: 130px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat-lbl { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  thead th {
+    background: var(--surface2);
+    color: var(--text2);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 11px 14px; color: var(--text); }
+  .empty-cell { text-align: center; color: var(--text2); padding: 40px !important; font-size: 15px; }
+
+  /* BADGES */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .badge-ok   { background: rgba(34,197,94,0.15);  color: var(--green);  }
+  .badge-warn { background: rgba(245,158,11,0.15); color: var(--yellow); }
+  .badge-crit { background: rgba(239,68,68,0.15);  color: var(--red);    }
+
+  /* EXPORT BUTTONS */
+  .export-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .export-btn {
+    flex: 1;
+    min-width: 200px;
+    padding: 16px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    line-height: 1.4;
+  }
+  .export-btn .export-icon { font-size: 24px; display: block; margin-bottom: 6px; }
+  .export-btn .export-sub  { font-size: 12px; font-weight: 400; opacity: 0.75; display: block; margin-top: 2px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px 24px;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+  .modal-field { margin-bottom: 14px; }
+  .modal-field label { display: block; font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 6px; }
+  .modal-field input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .modal-field input:focus { border-color: var(--accent); }
+  .modal-divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-btns .btn { flex: 1; padding: 12px; font-size: 15px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 300;
+    animation: slideUp 0.3s ease;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast-ok    { border-color: rgba(34,197,94,0.5);  color: var(--green); }
+  .toast-error { border-color: rgba(239,68,68,0.5);  color: var(--red); }
+  @keyframes slideUp { from { transform: translateX(-50%) translateY(20px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+
+  /* ── ЭКРАН ВХОДА ───────────────────────────────────────────── */
+  #loginOverlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #loginOverlay.hidden { display: none; }
+
+  .login-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 40px 36px 36px;
+    width: 340px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    text-align: center;
+  }
+  .login-logo {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 800; color: #fff;
+    margin: 0 auto 20px;
+    letter-spacing: -1px;
+  }
+  .login-title {
+    font-size: 18px; font-weight: 700;
+    color: var(--text); margin-bottom: 4px;
+  }
+  .login-sub {
+    font-size: 13px; color: var(--text2); margin-bottom: 28px;
+  }
+  .login-input {
+    width: 100%; padding: 12px 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-size: 15px; outline: none;
+    transition: border-color 0.2s;
+    text-align: center; letter-spacing: 3px;
+  }
+  .login-input:focus { border-color: var(--accent); }
+  .login-input.error { border-color: var(--red); }
+  .login-btn {
+    width: 100%; margin-top: 14px;
+    padding: 12px; border: none;
+    background: var(--accent); border-radius: var(--radius-sm);
+    color: #fff; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .login-btn:hover { background: var(--accent2); }
+  .login-btn:disabled { background: var(--surface2); color: var(--text2); cursor: not-allowed; }
+  .login-msg {
+    margin-top: 12px; font-size: 13px; min-height: 18px;
+    color: var(--red);
+  }
+  .login-msg.info { color: var(--yellow); }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%      { transform: translateX(-8px); }
+    40%      { transform: translateX(8px); }
+    60%      { transform: translateX(-6px); }
+    80%      { transform: translateX(6px); }
+  }
+  .login-input.shake { animation: shake 0.4s ease; }
+</style>
+</head>
+<body>
+
+<div id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">ГСМ</div>
+    <div class="login-title">Командир взвода</div>
+    <div class="login-sub">Введите пароль для доступа</div>
+    <input id="loginInput" class="login-input" type="password"
+           placeholder="••••••••"
+           onkeydown="if(event.key==='Enter') doLogin()">
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">Войти</button>
+    <div class="login-msg" id="loginMsg"></div>
+    <button onclick="openChangePass()" style="
+      margin-top:14px; background:none; border:none; color:var(--text2);
+      font-size:13px; cursor:pointer; font-family:inherit; text-decoration:underline;
+      text-underline-offset:3px; padding:4px;">
+      Сменить пароль
+    </button>
+  </div>
+</div>
+
+<!-- Модал смены пароля -->
+<div id="changePassOverlay" style="
+  display:none; position:fixed; inset:0; z-index:1100;
+  background:rgba(0,0,0,0.7); align-items:center; justify-content:center;">
+  <div class="login-card" style="gap:12px;">
+    <div class="login-logo" style="font-size:20px;">🔑</div>
+    <div class="login-title">Смена пароля</div>
+    <div class="login-sub">Введите текущий и новый пароль</div>
+    <input id="cpOld"  class="login-input" type="password" placeholder="Текущий пароль"
+           onkeydown="if(event.key==='Enter') document.getElementById('cpNew').focus()">
+    <input id="cpNew"  class="login-input" type="password" placeholder="Новый пароль (мин. 6 символов)"
+           onkeydown="if(event.key==='Enter') document.getElementById('cpNew2').focus()">
+    <input id="cpNew2" class="login-input" type="password" placeholder="Повторите новый пароль"
+           onkeydown="if(event.key==='Enter') submitChangePass()">
+    <div class="login-msg" id="cpMsg"></div>
+    <button class="login-btn" onclick="submitChangePass()">Сохранить пароль</button>
+    <button onclick="closeChangePass()" style="
+      background:none; border:none; color:var(--text2); font-size:13px;
+      cursor:pointer; font-family:inherit; text-decoration:underline;
+      text-underline-offset:3px; padding:4px;">
+      Отмена
+    </button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">📊</div>
+    <div>
+      <div class="header-title">Командир взвода — ГСМ</div>
+      <div class="header-sub">Учёт топлива / Генерация документов</div>
+    </div>
+  </div>
+  <a class="header-link" href="index.html">🚂 Маршрутный лист</a>
+</div>
+
+<div class="container">
+
+  <!-- Загрузка и фильтры -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Данные из Google Sheets</div>
+      <button class="btn btn-primary" id="loadBtn" onclick="loadData()">⬇ Загрузить данные</button>
+    </div>
+    <div class="card-body">
+      <div class="controls-row">
+        <div class="ctrl-group">
+          <label>Тепловоз</label>
+          <select id="filterLoco">
+            <option value="">Все тепловозы</option>
+            <option value="3477">ТЭМ18ДМ № 3477</option>
+            <option value="3492">ТЭМ18ДМ № 3492</option>
+            <option value="3246">ТЭМ18ДМ № 3246</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <label>С даты</label>
+          <input type="date" id="filterFrom">
+        </div>
+        <div class="ctrl-group">
+          <label>По дату</label>
+          <input type="date" id="filterTo">
+        </div>
+        <div class="ctrl-group">
+          <label>Сезон / Плотность</label>
+          <div class="density-group">
+            <button class="density-btn" id="btnWinter" onclick="setDensity('winter')">❄️ Зима (× 0.85)</button>
+            <button class="density-btn" id="btnSummer" onclick="setDensity('summer')">☀️ Лето (× 0.845)</button>
+          </div>
+        </div>
+        <div class="ctrl-group" style="justify-content:flex-end;">
+          <label>&nbsp;</label>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-secondary" onclick="applyFilters()">Применить фильтр</button>
+            <button class="btn btn-secondary" onclick="resetFilters()" style="color:var(--accent);border-color:var(--accent);">Показать все</button>
+            <button class="btn btn-secondary" onclick="exportAllXlsx()" style="color:#22c55e;border-color:#22c55e;" title="Скачать все данные в Excel">⬇ Excel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Статистика -->
+  <div class="stats-row" style="margin-bottom:20px;">
+    <div class="stat-box">
+      <div class="stat-val" id="statShifts">—</div>
+      <div class="stat-lbl">Смен в выборке</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statFact">—</div>
+      <div class="stat-lbl">Расход факт.</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statNorm">—</div>
+      <div class="stat-lbl">Расход норм.</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statRefuel">—</div>
+      <div class="stat-lbl">Заправлено</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statHours">—</div>
+      <div class="stat-lbl">Наработка, ч</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statDensity">—</div>
+      <div class="stat-lbl">Плотность</div>
+    </div>
+  </div>
+
+  <!-- Таблица смен -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Список смен</div>
+      <span id="tableCount" style="font-size:13px;color:var(--text2);">0 записей</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Дата</th>
+            <th>Смена</th>
+            <th>Тепловоз</th>
+            <th>Машинист</th>
+            <th>№ маршр. листа</th>
+            <th>Расход факт.</th>
+            <th>Расход норм.</th>
+            <th>Начало, л</th>
+            <th>Конец, л</th>
+            <th>Заправка, л</th>
+            <th>Статус</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="12" class="empty-cell">Загрузите данные для отображения</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Генерация документов -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Генерация документов</div>
+      <span style="font-size:12px;color:var(--text2);">Используются данные из текущей выборки</span>
+    </div>
+    <div class="card-body">
+      <div class="export-row">
+        <button class="export-btn btn-green" onclick="showSvodnayaModal()">
+          <span class="export-icon">📋</span>
+          Сводная ведомость
+          <span class="export-sub">Excel (.xlsx) — по сменам за период</span>
+        </button>
+        <button class="export-btn btn-yellow" onclick="showActModal()">
+          <span class="export-icon">📄</span>
+          Акт списания
+          <span class="export-sub">Excel (.xlsx) — требует состав комиссии</span>
+        </button>
+        <button class="export-btn btn-blue" onclick="showRasshifrovkaModal()">
+          <span class="export-icon">📝</span>
+          Расшифровка по ГСМ
+          <span class="export-sub">Word (.docx) — сводная карточка по тепловозу</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Модал: Сводная ведомость -->
+<div class="modal-overlay" id="svodnayaModal">
+  <div class="modal-box">
+    <div class="modal-title">📋 Сводная ведомость — подписи</div>
+    <div class="modal-field">
+      <label>Номер ведомости</label>
+      <input id="sNum" type="text" placeholder="1.2">
+    </div>
+    <hr class="modal-divider">
+    <div class="modal-field">
+      <label>Командир взвода тяги (звание + ФИО)</label>
+      <input id="sCommander" type="text" placeholder="лейтенант О. Оруслаев">
+    </div>
+    <div class="modal-field">
+      <label>Правильность МЛ подтверждаю (звание + ФИО)</label>
+      <input id="sEngineer" type="text" placeholder="ст. лейтенант Я. Янченко">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeSvodnayaModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="generateSvodnaya()">Сгенерировать Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модал: состав комиссии для Акта -->
+<div class="modal-overlay" id="actModal">
+  <div class="modal-box">
+    <div class="modal-title">📄 Акт списания — состав комиссии</div>
+    <div class="modal-field">
+      <label>Ответственное лицо (ФИО полностью)</label>
+      <input id="cResponsible" type="text" placeholder="Оруслаев Олег Игоревич">
+    </div>
+    <div class="modal-field">
+      <label>Дата и № приказа о назначении комиссии</label>
+      <input id="cOrderDate" type="text" placeholder="23 января 2026 г. № 29">
+    </div>
+    <hr class="modal-divider">
+    <div class="modal-field">
+      <label>Председатель комиссии (должность + ФИО)</label>
+      <input id="cChairman" type="text" placeholder="Зам. начальника штаба капитан Шишин М.С.">
+    </div>
+    <div class="modal-field">
+      <label>Член комиссии 1 (должность + ФИО)</label>
+      <input id="cM1" type="text" placeholder="Инженер производственной части ст. лейтенант Чернов И.В.">
+    </div>
+    <div class="modal-field">
+      <label>Член комиссии 2 (должность + ФИО)</label>
+      <input id="cM2" type="text" placeholder="Техник производственной части Коломиец Д.Л.">
+    </div>
+    <div class="modal-field">
+      <label>Член комиссии 3 (должность + ФИО)</label>
+      <input id="cM3" type="text" placeholder="Инженер технической части лейтенант Еленич И.В.">
+    </div>
+    <hr class="modal-divider">
+    <div class="modal-field">
+      <label>Командир батальона (ФИО)</label>
+      <input id="cCommander" type="text" placeholder="Иванов И.И.">
+    </div>
+    <div class="modal-field">
+      <label>Заместитель по тылу (ФИО)</label>
+      <input id="cDeputy" type="text" placeholder="Петров П.П.">
+    </div>
+    <div class="modal-field">
+      <label>Бухгалтер части (ФИО) — отметка бухгалтерии</label>
+      <input id="cAccountant" type="text" placeholder="М.Г. Пузанова">
+    </div>
+    <div class="modal-field">
+      <label>Бухгалтер ФПР №5 ФКУ «26 ФЭС» МО РФ (ФИО)</label>
+      <input id="cAccountant2" type="text" placeholder="М.Г. Возняк">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeActModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="generateAkt()">Сгенерировать Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модал: Расшифровка -->
+<div class="modal-overlay" id="rasshModal">
+  <div class="modal-box">
+    <div class="modal-title">📝 Расшифровка ГСМ — данные</div>
+    <div class="modal-field">
+      <label>Командир взвода тяги (должность + звание + ФИО)</label>
+      <label>Командир взвода тяги (должность + звание + ФИО)</label>
+      <input id="rCommander" type="text" placeholder="лейтенант Оруслаев О.И.">
+    </div>
+    <div class="modal-field">
+      <label>Инженер производственной части (должность + звание + ФИО)</label>
+      <input id="rEngineer" type="text" placeholder="ст. лейтенант Янченко Я.И.">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeRasshModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="generateRasshifrovka()">Сгенерировать Word</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модал: Редактирование смены (командир) -->
+<div class="modal-overlay" id="cmdEditModal">
+  <div class="modal-box" style="max-width:520px;">
+    <div class="modal-title">✏️ Редактирование смены</div>
+    <div id="cmdEditSub" style="font-size:13px;color:var(--text2);margin-bottom:18px;"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+      <div class="modal-field" style="margin:0">
+        <label>Начало смены, л</label>
+        <input id="ceStart" type="number" min="0" oninput="cmdRecalc()">
+      </div>
+      <div class="modal-field" style="margin:0">
+        <label>Заправка, л</label>
+        <input id="ceRefuel" type="number" min="0" value="0" oninput="cmdRecalc()">
+      </div>
+    </div>
+    <div class="modal-field">
+      <label>Конец смены, л</label>
+      <input id="ceEnd" type="number" min="0" oninput="cmdRecalc()">
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;
+                background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+                padding:10px 14px;margin-bottom:14px;">
+      <span style="font-size:13px;color:var(--text2);">Расход (авто)</span>
+      <span id="ceCalc" style="font-size:18px;font-weight:700;color:var(--accent);">— л</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+      <div class="modal-field" style="margin:0">
+        <label>Норма расхода, л</label>
+        <input id="ceNorm" type="number" min="0">
+      </div>
+      <div class="modal-field" style="margin:0">
+        <label>№ маршрутного листа</label>
+        <input id="ceRoute" type="text">
+      </div>
+    </div>
+    <div class="modal-field">
+      <label>ФИО машиниста</label>
+      <input id="ceDriver" type="text">
+    </div>
+
+    <div id="cmdEditStatus" style="display:none;text-align:center;padding:10px;border-radius:8px;
+         font-size:14px;font-weight:600;margin-bottom:14px;background:var(--surface2);
+         border:1px solid var(--border);color:var(--text2);"></div>
+
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="cmdCloseEdit()">Отмена</button>
+      <button class="btn btn-primary" id="cmdSaveBtn" onclick="cmdSubmitEdit()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbyHFU0ItthyF7nQBoWRmACIJweaNCyYD8CYjO0QJBjvkl2SbmfDsCC6vbl4U6oNoMiE/exec';
+  let allData = [];
+  let filteredData = [];
+
+  // ── ПЛОТНОСТЬ (сезонный коэффициент) ──────────────────────────
+  let currentDensity = 0.85; // будет задана в initDensity
+
+  function initDensity() {
+    const month = new Date().getMonth() + 1; // 1–12
+    const isWinter = month >= 10 || month <= 3;
+    setDensity(isWinter ? 'winter' : 'summer');
+  }
+
+  function setDensity(season) {
+    currentDensity = season === 'winter' ? 0.85 : 0.845;
+    document.getElementById('btnWinter').className =
+      'density-btn' + (season === 'winter' ? ' active-winter' : '');
+    document.getElementById('btnSummer').className =
+      'density-btn' + (season === 'summer' ? ' active-summer' : '');
+    // Обновить статистику если данные уже загружены
+    if (filteredData.length) updateStats(filteredData);
+  }
+
+  // Дефолтный диапазон дат — текущий отчётный период (20-е по 20-е)
+  window.onload = function () {
+    const today = new Date();
+    const to = today.toISOString().split('T')[0];
+    const from = new Date(today);
+    from.setDate(from.getDate() - 31);
+    document.getElementById('filterTo').value = to;
+    document.getElementById('filterFrom').value = from.toISOString().split('T')[0];
+    initDensity();
+  };
+
+  // ── ЗАГРУЗКА ДАННЫХ ──────────────────────────────────────────────
+  async function loadData() {
+    const btn = document.getElementById('loadBtn');
+    btn.textContent = '⏳ Загрузка...';
+    btn.disabled = true;
+    try {
+      const res = await fetch(GAS_URL + '?action=getAll');
+      const json = await res.json();
+
+      // Колонки по индексу (структура Google Sheets)
+      const rowToObj = (row) => ({
+        date:       normDate(row[0]),
+        shift:      row[1]  != null ? String(row[1])        : '',
+        loco:       row[2]  != null ? String(row[2])        : '',
+        driver:     row[3]  != null ? String(row[3])        : '',
+        fuelStart:  parseFloat(row[4])  || 0,
+        refuel:     parseFloat(row[5])  || 0,
+        fuelEnd:    parseFloat(row[6])  || 0,
+        fuelActual: parseFloat(row[7])  || 0,
+        fuelNorm:   parseFloat(row[8])  || 0,
+        works:      row[9]  != null ? String(row[9])        : '',
+        status:     row[10] != null ? String(row[10])       : '',
+        routeNum:   row[11] != null ? String(row[11])       : '',
+        savedAt:    row[12] != null ? String(row[12])       : '',
+      });
+
+      // GAS возвращает { data: [[заголовки], [строка1], ...] }
+      // или напрямую [[заголовки], [строка1], ...]
+      // или [{date:..., shift:..., ...}] (объекты)
+      let raw;
+      if (Array.isArray(json)) {
+        raw = json;
+      } else {
+        raw = json.data || json.records || [];
+      }
+
+      if (raw.length > 0 && Array.isArray(raw[0])) {
+        // Первая строка — заголовки, пропускаем
+        allData = raw.slice(1).filter(r => r.length > 0 && r[0]).map(rowToObj);
+      } else if (raw.length > 0 && typeof raw[0] === 'object') {
+        // Уже массив объектов с английскими ключами — нормализуем дату
+        allData = raw.map(r => ({ ...r, date: normDate(r.date) }));
+      } else {
+        allData = [];
+      }
+
+      applyFilters();
+      btn.textContent = `✅ Загружено (${allData.length})`;
+      showToast(`Загружено ${allData.length} смен`, 'ok');
+    } catch (e) {
+      btn.textContent = '❌ Ошибка загрузки';
+      btn.disabled = false;
+      showToast('Не удалось загрузить данные из Google Sheets', 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ── ФИЛЬТРЫ ──────────────────────────────────────────────────────
+  // Нормализует номер тепловоза — извлекает только цифры
+  function normalizeLoco(val) {
+    if (!val) return '';
+    const m = String(val).match(/\d+/);
+    return m ? m[0] : String(val).trim();
+  }
+
+  function applyFilters() {
+    const loco = document.getElementById('filterLoco').value; // "3477" или ""
+    const from = document.getElementById('filterFrom').value; // "YYYY-MM-DD" или ""
+    const to   = document.getElementById('filterTo').value;
+
+    filteredData = allData.filter(r => {
+      // Сравниваем только цифровую часть номера тепловоза
+      if (loco && normalizeLoco(r.loco) !== loco) return false;
+      if (from || to) {
+        const d = parseDate(r.date);
+        if (!d) return false;
+        // Парсим границы тоже через parseDate чтобы избежать UTC-сдвига
+        if (from && d < parseDate(from)) return false;
+        if (to   && d > parseDate(to, true)) return false;
+      }
+      return true;
+    });
+
+    renderTable(filteredData);
+    updateStats(filteredData);
+  }
+
+  function resetFilters() {
+    document.getElementById('filterLoco').value = '';
+    document.getElementById('filterFrom').value = '';
+    document.getElementById('filterTo').value   = '';
+    filteredData = [...allData];
+    renderTable(filteredData);
+    updateStats(filteredData);
+  }
+
+  // Нормализует любую дату → "DD.MM.YYYY" (строка)
+  function normDate(raw) {
+    if (raw == null) return '';
+    const s = String(raw).trim();
+    // ISO: 2026-03-18 или 2026-03-18T01:00:00.000Z
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      const [y, mo, d] = s.split('T')[0].split('-');
+      return `${d}.${mo}.${y}`;
+    }
+    // DD.MM.YY → DD.MM.20YY
+    if (/^\d{1,2}\.\d{1,2}\.\d{2}$/.test(s)) {
+      const [d, mo, y] = s.split('.');
+      return `${d.padStart(2,'0')}.${mo.padStart(2,'0')}.20${y}`;
+    }
+    // DD.MM.YYYY — уже верный формат
+    return s;
+  }
+
+  // Парсит дату в локальное время (без UTC-сдвига)
+  // endOfDay=true устанавливает 23:59:59 для правильного сравнения "по дату"
+  function parseDate(str, endOfDay = false) {
+    if (!str) return null;
+    const s = normDate(str); // сначала нормализуем к DD.MM.YYYY
+    let y, m, d;
+    if (/^\d{1,2}\.\d{1,2}\.\d{4}$/.test(s)) {
+      [d, m, y] = s.split('.');
+    } else if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      [y, m, d] = s.split('T')[0].split('-');
+    } else {
+      const dt = new Date(s);
+      return isNaN(dt) ? null : dt;
+    }
+    if (!y || !m || !d) return null;
+    return endOfDay
+      ? new Date(+y, +m - 1, +d, 23, 59, 59)
+      : new Date(+y, +m - 1, +d);
+  }
+
+  // ── ТАБЛИЦА ──────────────────────────────────────────────────────
+  function renderTable(data) {
+    const tbody = document.getElementById('tableBody');
+    document.getElementById('tableCount').textContent = data.length + ' записей';
+
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="12" class="empty-cell">Нет данных по выбранным фильтрам</td></tr>';
+      return;
+    }
+
+    const badges = {
+      ok:       '<span class="badge badge-ok">✓ Норма</span>',
+      warning:  '<span class="badge badge-warn">⚠ Заправка</span>',
+      critical: '<span class="badge badge-crit">🚨 Крит.</span>',
+    };
+
+    tbody.innerHTML = data.map(r => `
+      <tr>
+        <td>${r.date  || '—'}</td>
+        <td>${r.shift || '—'}</td>
+        <td>№ ${r.loco || '—'}</td>
+        <td>${r.driver || '—'}</td>
+        <td>${r.routeNum || '—'}</td>
+        <td><b>${r.fuelActual ?? '—'}</b> л</td>
+        <td>${r.fuelNorm ?? '—'} л</td>
+        <td>${r.fuelStart ?? '—'} л</td>
+        <td>${r.fuelEnd ?? '—'} л</td>
+        <td>${parseFloat(r.refuel) > 0 ? '+' + r.refuel + ' л' : '—'}</td>
+        <td>${badges[r.status] || '<span class="badge">—</span>'}</td>
+        <td><button class="btn btn-secondary" style="padding:5px 10px;font-size:12px;"
+            onclick='cmdOpenEdit(${JSON.stringify(r).replace(/'/g,"&#39;")})'>✏️</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function updateStats(data) {
+    const totalFact   = data.reduce((s, r) => s + (parseFloat(r.fuelActual)  || 0), 0);
+    const totalNorm   = data.reduce((s, r) => s + (parseFloat(r.fuelNorm)    || 0), 0);
+    const totalRefuel = data.reduce((s, r) => s + (parseFloat(r.refuel)      || 0), 0);
+    const totalHours  = data.reduce((s, r) => s + (parseFloat(r.totalHours)  || 0), 0);
+    document.getElementById('statShifts').textContent  = data.length;
+    document.getElementById('statFact').textContent    = totalFact.toFixed(1)   + ' л';
+    document.getElementById('statNorm').textContent    = totalNorm.toFixed(1)   + ' л';
+    document.getElementById('statRefuel').textContent  = totalRefuel.toFixed(1) + ' л';
+    document.getElementById('statHours').textContent   = totalHours.toFixed(1)  + ' ч';
+    const seasonLabel = currentDensity === 0.85 ? 'зима' : 'лето';
+    document.getElementById('statDensity').textContent = currentDensity + ' (' + seasonLabel + ')';
+  }
+
+  // ── ХЕЛПЕРЫ ПРОВЕРКИ ─────────────────────────────────────────────
+  function checkData(needLoco) {
+    if (!filteredData.length) { showToast('Нет данных в текущей выборке', 'error'); return false; }
+    if (needLoco) {
+      const locos = [...new Set(filteredData.map(r => r.loco))];
+      if (locos.length > 1) {
+        showToast('Выберите конкретный тепловоз в фильтре для генерации документа', 'error');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Месяцы для форматирования периода словами
+  const MONTH_RU = ['января','февраля','марта','апреля','мая','июня',
+                    'июля','августа','сентября','октября','ноября','декабря'];
+
+  // "21.01.2026" → "21 января" (для строки периода)
+  function fmtShort(ddmmyyyy) {
+    const p = String(ddmmyyyy).split('.');
+    if (p.length < 2) return ddmmyyyy;
+    return `${parseInt(p[0])} ${MONTH_RU[parseInt(p[1]) - 1] || p[1]}`;
+  }
+
+  // "21.01.2026" → "21 января 2026" (полный словесный)
+  function fmtLong(ddmmyyyy) {
+    const p = String(ddmmyyyy).split('.');
+    if (p.length < 3) return ddmmyyyy;
+    return `${parseInt(p[0])} ${MONTH_RU[parseInt(p[1]) - 1] || p[1]} ${p[2]}`;
+  }
+
+  function getSummary() {
+    const loco         = String(filteredData[0]?.loco || '—');
+    const dateFrom     = filteredData[0]?.date || '—';
+    const dateTo       = filteredData[filteredData.length - 1]?.date || '—';
+    const year         = (dateTo.split('.')[2] || String(new Date().getFullYear()));
+    const totalConsL   = filteredData.reduce((s, r) => s + (parseFloat(r.fuelActual) || 0), 0);
+    const totalConsKg  = Math.round(totalConsL * currentDensity);
+    const totalNormL   = filteredData.reduce((s, r) => s + (parseFloat(r.fuelNorm)   || 0), 0);
+    const totalNormKg  = Math.round(totalNormL * currentDensity);
+    const totalRefuelL = filteredData.reduce((s, r) => s + (parseFloat(r.refuel)     || 0), 0);
+    const totalRefuelKg= Math.round(totalRefuelL * currentDensity);
+    // Наработка = кол-во смен × средняя длина смены (12 ч)
+    const totalHours   = filteredData.length * 12;
+    const fuelStartL   = parseFloat(filteredData[0]?.fuelStart) || 0;
+    const fuelStartKg  = Math.round(fuelStartL * currentDensity);
+    const fuelEndL     = parseFloat(filteredData[filteredData.length - 1]?.fuelEnd) || 0;
+    const fuelEndKg    = Math.round(fuelEndL * currentDensity);
+    const economyL     = +(totalNormL - totalConsL).toFixed(1);
+    const economyKg    = Math.round(economyL * currentDensity);
+
+    // Маршрутные листы из выборки
+    const routeNums   = filteredData
+      .map(r => parseInt(r.routeNum))
+      .filter(n => !isNaN(n))
+      .sort((a, b) => a - b);
+    const lastRouteML  = routeNums.length ? String(Math.max(...routeNums)) : '—';
+    const allRouteMLS  = routeNums.length ? [...new Set(routeNums)].join(', ') : '—';
+
+    return {
+      loco, dateFrom, dateTo, year,
+      totalConsL, totalConsKg, totalNormL, totalNormKg,
+      totalRefuelL, totalRefuelKg, totalHours,
+      fuelStartL, fuelStartKg, fuelEndL, fuelEndKg,
+      economyL, economyKg,
+      lastRouteML, allRouteMLS,
+    };
+  }
+
+  // ── ЭКСПОРТ 1: СВОДНАЯ ВЕДОМОСТЬ ─────────────────────────────────
+  function showSvodnayaModal() {
+    if (!checkData(true)) return;
+    document.getElementById('svodnayaModal').classList.add('show');
+  }
+  function closeSvodnayaModal() {
+    document.getElementById('svodnayaModal').classList.remove('show');
+  }
+
+  async function generateSvodnaya() {
+    const num       = document.getElementById('sNum').value.trim()       || '___';
+    const commander = document.getElementById('sCommander').value.trim() || '_______________';
+    const engineer  = document.getElementById('sEngineer').value.trim()  || '_______________';
+    closeSvodnayaModal();
+
+    if (typeof ExcelJS === 'undefined') {
+      showToast('Библиотека ExcelJS не загружена, проверьте интернет', 'error'); return;
+    }
+
+    const { loco, dateFrom, dateTo, year, totalConsL, totalConsKg, totalRefuelL } = getSummary();
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(String(loco));
+
+    // ── Ширины колонок (точно из образца) ──
+    ws.columns = [
+      {width: 7.57},  // A
+      {width: 8.14},  // B
+      {width: 7.86},  // C
+      {width: 8.0},   // D
+      {width: 10.14}, // E
+      {width: 8.43},  // F
+      {width: 6.71},  // G
+      {width: 7.29},  // H
+      {width: 5.57},  // I
+      {width: 5.71},  // J
+      {width: 4.71},  // K
+      {width: 13.14}, // L
+    ];
+
+    const thin = {style: 'thin'};
+    const borderAll = {top: thin, bottom: thin, left: thin, right: thin};
+    const f8  = {name: 'Times New Roman', size: 8};
+    const f10 = {name: 'Times New Roman', size: 10};
+    const aC  = {horizontal: 'center', vertical: 'center', wrapText: true};
+    const aR  = {horizontal: 'right',  vertical: 'center'};
+
+    const set = (addr, val, font, align, border) => {
+      const c = ws.getCell(addr);
+      c.value = val;
+      if (font)   c.font      = font;
+      if (align)  c.alignment = align;
+      if (border) c.border    = border;
+    };
+
+    // ── Строки 1-2 (пустые, высоты как в оригинале) ──
+    ws.getRow(1).height = 0.75;
+    ws.getRow(2).height = 12.75;
+
+    // ── Строка 3: Заголовок СВОДНАЯ ВЕДОМОСТЬ ──
+    ws.getRow(3).height = 18.75;
+    set('A3', `СВОДНАЯ ВЕДОМОСТЬ № ${num}`,
+      {name: 'Times New Roman', size: 14, bold: true},
+      {horizontal: 'center'});
+    ws.mergeCells('A3:L3');
+
+    // ── Строка 4: подзаголовок ──
+    ws.getRow(4).height = 12.75;
+    set('A4', `      списания дизельного топлива на тепловоз ТЭМ-18 ДМ №${loco}`,
+      {name: 'Times New Roman', size: 12},
+      {horizontal: 'center'});
+    ws.mergeCells('A4:L4');
+
+    // ── Строка 5-6: период (merged A5:L6) ──
+    ws.getRow(5).height = 13.5;
+    ws.getRow(6).height = 12.75;
+    set('A5', `с ${fmtShort(dateFrom)} по ${fmtShort(dateTo)} ${year} года`,
+      {name: 'Times New Roman', size: 10},
+      {horizontal: 'center', vertical: 'top'});
+    ws.mergeCells('A5:L6');
+
+    // ── Строки 7-8 ──
+    ws.getRow(7).height = 12.75;
+    ws.getRow(8).height = 12.75;
+
+    // ── Шапка таблицы: строка 8 — уровень 1 ──
+    // A8:A10 — дата
+    set('A8', 'дата', f8, aC, borderAll);
+    ws.mergeCells('A8:A10');
+    // B8:D9 — расход диз.топлива
+    set('B8', 'расход диз.топлива', f8, aC, borderAll);
+    ws.mergeCells('B8:D9');
+    // E8:G9 — расход масло
+    set('E8', 'расход  масло моторное м14в2', f8, aC, borderAll);
+    ws.mergeCells('E8:G9');
+    // H8:K8 — (пустой объединённый блок над Набор/Слив)
+    ws.mergeCells('H8:K8');
+    ws.getCell('H8').border = borderAll;
+    // L8:L10 — примечание
+    set('L8', 'примечание', f8, aC, borderAll);
+    ws.mergeCells('L8:L10');
+
+    // ── Шапка: строка 9 — уровень 2 (Набор / Слив) ──
+    ws.getRow(9).height = 23.25;
+    set('H9', 'Набор', f8, aC, borderAll);
+    ws.mergeCells('H9:I9');
+    set('J9', 'Слив', f8, aC, borderAll);
+    ws.mergeCells('J9:K9');
+
+    // ── Шапка: строка 10 — уровень 3 (подколонки) ──
+    ws.getRow(10).height = 29.25;
+    const h10 = [
+      [2, 'израсхо-\nдовано, л'],
+      [3, 'принял'],
+      [4, 'сдал'],
+      [5, 'принял'],
+      [6, 'сдал'],
+      [7, 'израсхо-\nдовано'],
+      [8, 'Дт, л'],
+      [9, 'м14в2, кг'],
+      [10, 'Дт, л'],
+      [11, 'м14в2'],
+    ];
+    for (const [col, val] of h10) {
+      const c = ws.getRow(10).getCell(col);
+      c.value = val; c.font = f8; c.alignment = aC; c.border = borderAll;
+    }
+    // A10 border (нижняя часть объединённой ячейки A8:A10)
+    ws.getCell('A10').border = borderAll;
+
+    // ── Строки данных (начиная с row 11) ──
+    const DATA_START = 11;
+    filteredData.forEach((r, i) => {
+      const rn = DATA_START + i;
+      ws.getRow(rn).height = 10.5;
+      const row = ws.getRow(rn);
+
+      // A: дата
+      const dateVal = parseDate(r.date);
+      const cA = row.getCell(1);
+      cA.value = dateVal || r.date;
+      if (dateVal) cA.numFmt = 'dd.mm.yyyy';
+      cA.font = f8;
+      cA.alignment = aR;
+      cA.border = {bottom: thin, left: thin, right: thin};
+
+      // B: израсходовано
+      const cB = row.getCell(2);
+      cB.value = parseFloat(r.fuelActual) || 0;
+      cB.font = f8; cB.alignment = aR; cB.border = borderAll;
+
+      // C: принял (начало)
+      const cC = row.getCell(3);
+      cC.value = parseFloat(r.fuelStart) || 0;
+      cC.font = f8; cC.alignment = aR; cC.border = borderAll;
+
+      // D: сдал (конец)
+      const cD = row.getCell(4);
+      cD.value = parseFloat(r.fuelEnd) || 0;
+      cD.font = f8; cD.alignment = aR; cD.border = borderAll;
+
+      // E-G: масло (пусто)
+      for (let col = 5; col <= 7; col++) {
+        row.getCell(col).border = borderAll;
+      }
+
+      // H: набор ДТ
+      const cH = row.getCell(8);
+      cH.value = parseFloat(r.refuel) > 0 ? parseFloat(r.refuel) : '';
+      cH.font = f8; cH.alignment = aR; cH.border = borderAll;
+
+      // I: набор масло (пусто)
+      row.getCell(9).border = borderAll;
+
+      // J-K: слив (пусто)
+      row.getCell(10).border = borderAll;
+      row.getCell(11).border = borderAll;
+
+      // L: примечание
+      const cL = row.getCell(12);
+      cL.value = parseFloat(r.refuel) > 0 ? 'Заправка ДТ' : '';
+      cL.font = f8;
+      cL.alignment = {horizontal: 'left', vertical: 'center'};
+      cL.border = borderAll;
+    });
+
+    // ── ИТОГО (строка сразу после данных) ──
+    const itogRn = DATA_START + filteredData.length;
+    ws.getRow(itogRn).height = 12.75;
+    const cItA = ws.getRow(itogRn).getCell(1);
+    cItA.value = 'ИТОГО:';
+    cItA.font = {name: 'Times New Roman', size: 10, bold: true};
+    cItA.alignment = {horizontal: 'center', vertical: 'center'};
+
+    const cItB = ws.getRow(itogRn).getCell(2);
+    cItB.value = +totalConsL.toFixed(1);
+    cItB.font = {name: 'Times New Roman', size: 9, bold: true};
+    cItB.alignment = aR;
+
+    const cItH = ws.getRow(itogRn).getCell(8);
+    cItH.value = +totalRefuelL.toFixed(1);
+    cItH.font = {name: 'Times New Roman', size: 10, bold: true};
+    cItH.alignment = {horizontal: 'center', vertical: 'center'};
+
+    // ── Блок перевода в кг (+3 строки от ИТОГО) ──
+    const blk = itogRn + 3;
+    ws.getRow(blk).height = 12.75;
+    ws.getRow(blk + 1).height = 12.75;
+    ws.getRow(blk + 2).height = 12.75;
+
+    set(`E${blk}`, `Израсходовано, плотность х*${currentDensity}`,
+      {name: 'Times New Roman', size: 7},
+      {horizontal: 'center', vertical: 'center'});
+    ws.mergeCells(`E${blk}:G${blk}`);
+
+    set(`E${blk+1}`, 'Вид ГСМ', f8, {horizontal: 'center'});
+    set(`F${blk+1}`, 'литры ',   f8, {horizontal: 'center'});
+    set(`G${blk+1}`, 'кг',       f8, {horizontal: 'center'});
+
+    set(`E${blk+2}`, 'Дт ', {name: 'Times New Roman', size: 6}, {horizontal: 'center'});
+    set(`F${blk+2}`, +totalConsL.toFixed(1), f8, {horizontal: 'center'});
+    set(`G${blk+2}`, totalConsKg,            f8, {horizontal: 'center'});
+
+    // ── Подписи ──
+    const sig1 = blk + 4;
+    ws.getRow(sig1).height = 12.75;
+    set(`A${sig1}`, 'Командир взвода тяги: ', f10, {horizontal: 'right'});
+    ws.mergeCells(`A${sig1}:D${sig1}`);
+    set(`E${sig1}`, commander, f10, {horizontal: 'left'});
+    ws.mergeCells(`E${sig1}:L${sig1}`);
+
+    const sig2 = sig1 + 1;
+    const sig3 = sig1 + 2;
+    ws.getRow(sig2).height = 12.75;
+    ws.getRow(sig3).height = 12.75;
+    set(`A${sig2}`, 'Правильность заполнения маршрутных листов подтверждаю:', f10, {horizontal: 'right'});
+    ws.mergeCells(`A${sig2}:D${sig3}`);
+    set(`E${sig3}`, engineer, f10, {horizontal: 'left'});
+    ws.mergeCells(`E${sig3}:L${sig3}`);
+
+    // ── Генерация и скачивание ──
+    try {
+      const buf  = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url;
+      a.download = `Сводная_${loco}_${dateFrom.replace(/\./g,'-')}_${dateTo.replace(/\./g,'-')}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Сводная ведомость сохранена ✓', 'ok');
+    } catch (e) {
+      showToast('Ошибка генерации: ' + e.message, 'error');
+    }
+  }
+
+  // ── ЭКСПОРТ 2: АКТ СПИСАНИЯ ──────────────────────────────────────
+  function showActModal() {
+    if (!checkData(true)) return;
+    document.getElementById('actModal').classList.add('show');
+  }
+  function closeActModal() {
+    document.getElementById('actModal').classList.remove('show');
+  }
+
+  function generateAkt() {
+    const responsible = document.getElementById('cResponsible').value.trim() || '_______________';
+    const orderDate   = document.getElementById('cOrderDate').value.trim()   || '«___» ____________ 20___ г. №___';
+    const commission = {
+      chairman:   document.getElementById('cChairman').value.trim()   || '_______________',
+      m1:         document.getElementById('cM1').value.trim()         || '_______________',
+      m2:         document.getElementById('cM2').value.trim()         || '_______________',
+      m3:         document.getElementById('cM3').value.trim()         || '_______________',
+      commander:  document.getElementById('cCommander').value.trim()  || '_______________',
+      deputy:     document.getElementById('cDeputy').value.trim()     || '_______________',
+      accountant: document.getElementById('cAccountant').value.trim() || '_______________',
+      accountant2:document.getElementById('cAccountant2').value.trim()|| '_______________',
+    };
+    closeActModal();
+
+    const { loco, dateFrom, dateTo, year, totalConsL, totalConsKg } = getSummary();
+
+    const aoa = [
+      // Блок "Утверждаю" (правая сторона)
+      ['', '', '', '', '', '', '', '', 'Утверждаю'],
+      ['', '', '', '', '', '', '', '', 'Руководитель учреждения'],
+      ['', '', '', '', '', '', '', '', '(подпись)    (расшифровка подписи)'],
+      ['', '', '', '', '', '', '', '', `«___» ____________ ${year} г.`],
+      [],
+      // Заголовок
+      ['АКТ О СПИСАНИИ МАТЕРИАЛЬНЫХ ЗАПАСОВ №___'],
+      ['Форма по ОКУД: 0504230'],
+      ['от «___» ____________ ' + year + ' г.'],
+      [],
+      // Реквизиты части (жёсткие)
+      ['Учреждение:', 'Войсковая часть 98542 г. Невинномысск  ФКУ "26 ФЭС МО РФ"  УК 026РСМ10 ПБС026А5721'],
+      ['ОКПО:', '08494065'],
+      ['ИНН:', '6164302805'],
+      ['Структурное подразделение:', 'Взвод тяги (ГСМ)'],
+      ['Ответственное лицо:', responsible],
+      [],
+      // Состав комиссии
+      [`Комиссия в составе: ${commission.chairman}, ${commission.m1}, ${commission.m2}, ${commission.m3}`],
+      [`назначенная приказом (распоряжением) от ${orderDate}`],
+      ['произвела проверку выданных со склада в подразделение материальных запасов и установила фактическое расходование следующих материалов:'],
+      [],
+      // Таблица материалов
+      ['Наименование материала', 'Ед. изм.', 'Фактически израсходовано', 'Направление расходования', 'Дебет счёта', 'Кредит счёта'],
+      ['Дизтопливо Л', 'кг', totalConsKg, 'Списано на нужды воинской части',
+       '02010000000000000.1.401.20.272', '02010000000000000. 1.105.33.443'],
+      ['ИТОГО', 'кг', totalConsKg, '', '', ''],
+      [],
+      // Заключение
+      ['Заключение комиссии:'],
+      ['ГСМ списывается согласно нормам списания (Приказ МО РФ №690 от 16.12.2020г.)'],
+      [`Предлагаем данное количество ГСМ списать с учета части, на основании расшифровки тепловоза ТЭМ 18 ДМ ${loco} о расходе ГСМ за период с ${fmtShort(dateFrom)} по ${fmtShort(dateTo)} ${year} г.`],
+      [],
+      // Подписи комиссии + отметка бухгалтерии
+      ['Председатель комиссии:', commission.chairman, '', '(подпись)', '', 'Отметка бухгалтерии:'],
+      ['', '', '', '(расшифровка подписи)', '', `Корреспонденция счетов отражена в журнале операций за ${year} г.`],
+      ['Член комиссии:', commission.m1, '', '(подпись)'],
+      ['Член комиссии:', commission.m2, '', '(подпись)'],
+      ['Член комиссии:', commission.m3, '', '(подпись)'],
+      [],
+      // Командир и зам
+      ['Командир батальона:', commission.commander, '', '(подпись)'],
+      ['Заместитель по тылу:', commission.deputy,   '', '(подпись)'],
+      [],
+      // Бухгалтеры
+      [`Главный бухгалтер: ${commission.accountant}`, '', '', '(подпись)'],
+      [`Фактическую стоимость подтверждаю: бух-р ФПР №5 ФКУ «26 ФЭС» МО РФ ${commission.accountant2}`, '', '', '(подпись)'],
+      [],
+      ['ЗКЧ - НТ: «Списание нормам расхода соответствует, по учету службы ГСМ отражено»'],
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{wch:26},{wch:44},{wch:20},{wch:12},{wch:36},{wch:44}];
+    ws['!merges'] = [
+      {s:{r:5,c:0}, e:{r:5,c:8}},   // Заголовок АКТ
+      {s:{r:16,c:0}, e:{r:16,c:8}}, // Состав комиссии
+      {s:{r:17,c:0}, e:{r:17,c:8}}, // Приказ
+      {s:{r:18,c:0}, e:{r:18,c:8}}, // произвела проверку
+      {s:{r:24,c:0}, e:{r:24,c:8}}, // Заключение
+      {s:{r:25,c:0}, e:{r:25,c:8}},
+      {s:{r:26,c:0}, e:{r:26,c:8}},
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, 'Акт списания');
+    XLSX.writeFile(wb, `Акт_списания_${loco}_${dateFrom.replace(/\./g,'-')}_${dateTo.replace(/\./g,'-')}.xlsx`);
+    showToast('Акт списания сохранён ✓', 'ok');
+  }
+
+  // ── ЭКСПОРТ 3: РАСШИФРОВКА (WORD) ────────────────────────────────
+  function showRasshifrovkaModal() {
+    if (!checkData(true)) return;
+    if (typeof window.docx === 'undefined') {
+      showToast('Библиотека docx не загружена, проверьте интернет-соединение', 'error');
+      return;
+    }
+    document.getElementById('rasshModal').classList.add('show');
+  }
+  function closeRasshModal() {
+    document.getElementById('rasshModal').classList.remove('show');
+  }
+
+  async function generateRasshifrovka() {
+    const commander = document.getElementById('rCommander').value.trim() || '_______________';
+    const engineer  = document.getElementById('rEngineer').value.trim()  || '_______________';
+    closeRasshModal();
+
+    const {
+      Document, Paragraph, Table, TableRow, TableCell,
+      TextRun, AlignmentType, WidthType, BorderStyle, PageOrientation, Packer,
+    } = window.docx;
+
+    const {
+      loco, dateFrom, dateTo, year,
+      totalConsL, totalConsKg, totalNormL, totalNormKg,
+      totalRefuelL, totalRefuelKg, totalHours,
+      fuelStartL, fuelStartKg, fuelEndL, fuelEndKg,
+      economyL, economyKg,
+      lastRouteML, allRouteMLS,
+    } = getSummary();
+
+    const lastML = lastRouteML;
+
+    const sz = 18; // 9pt
+    const szH = 16; // 8pt для заголовков таблицы
+
+    const border = {
+      top:    {style: BorderStyle.SINGLE, size: 1},
+      bottom: {style: BorderStyle.SINGLE, size: 1},
+      left:   {style: BorderStyle.SINGLE, size: 1},
+      right:  {style: BorderStyle.SINGLE, size: 1},
+    };
+
+    const cell = (text, opts = {}) => new TableCell({
+      borders: border,
+      verticalAlign: 'center',
+      children: [new Paragraph({
+        children: [new TextRun({
+          text: String(text),
+          bold: opts.bold || false,
+          size: opts.sz || sz,
+          font: 'Times New Roman',
+        })],
+        alignment: opts.align || AlignmentType.CENTER,
+        spacing: {before: 30, after: 30},
+      })],
+    });
+
+    // Заголовки таблицы (12 колонок)
+    const headers = [
+      '№\nп/п',
+      'Марка\nмашины',
+      'Бортовой\nномер',
+      '№ последнего\nМЛ',
+      'Наработка,\nч (одометр)',
+      'Остаток\nна начало',
+      'Получено\nза период',
+      'Сдано\n(слито)',
+      'Израсходовано',
+      'Положено\nпо норме',
+      'Экономия (+)\nПерерасход (−)',
+      'Остаток\nна конец',
+    ];
+
+    const economyStrL  = economyL  >= 0 ? `+${economyL}`  : String(economyL);
+    const economyStrKg = economyKg >= 0 ? `+${economyKg}` : String(economyKg);
+
+    // Строка данных — литры
+    const rowL = [
+      '1', 'ТЭМ-18ДМ', loco, lastML, String(totalHours),
+      `${fuelStartL} л`, `${totalRefuelL} л`, '—',
+      `${totalConsL.toFixed(1)} л`, `${totalNormL.toFixed(1)} л`,
+      `${economyStrL} л`, `${fuelEndL} л`,
+    ];
+    // Строка данных — кг
+    const rowKg = [
+      '', '', '', '', '',
+      `${fuelStartKg} кг`, `${totalRefuelKg} кг`, '—',
+      `${totalConsKg} кг`, `${totalNormKg} кг`,
+      `${economyStrKg} кг`, `${fuelEndKg} кг`,
+    ];
+
+    const mkRow = (cells, bold = false) => new TableRow({
+      children: cells.map(t => cell(t, {bold})),
+    });
+
+    const p = (text, opts = {}) => new Paragraph({
+      children: [new TextRun({
+        text, bold: opts.bold || false,
+        size: opts.size || 24,
+        font: 'Times New Roman',
+      })],
+      alignment: opts.center ? AlignmentType.CENTER : AlignmentType.LEFT,
+      spacing: {after: opts.after !== undefined ? opts.after : 120},
+    });
+
+    const doc = new Document({
+      sections: [{
+        properties: {
+          page: {
+            size: {orientation: PageOrientation.LANDSCAPE},
+            margin: {top: 720, bottom: 720, left: 720, right: 720},
+          },
+        },
+        children: [
+          // Шапка
+          p('Код 6002234', {size: 20, after: 0}),
+          p('Форма № 63 по ОКУД', {size: 20, after: 60}),
+          p('РАСШИФРОВКА', {bold: true, size: 32, center: true, after: 40}),
+          p('о расходе горючего и смазочных материалов', {bold: true, size: 28, center: true, after: 40}),
+          p(`за ${fmtShort(dateFrom)} – ${fmtShort(dateTo)} ${year} г.`, {size: 24, center: true, after: 120}),
+
+          p('Войсковая часть 98542', {center: true, after: 20}),
+          p('(условное, а при отсутствии условного — действительное наименование воинской части)', {size: 18, center: true, after: 20}),
+          p('Структурное подразделение: взвод тяги', {after: 20}),
+          p(`Командир подразделения (уполномоченное лицо): ${commander}`, {after: 160}),
+
+          // Таблица данных
+          new Table({
+            width: {size: 100, type: WidthType.PERCENTAGE},
+            rows: [
+              // Строка заголовков
+              new TableRow({
+                tableHeader: true,
+                children: headers.map(h => cell(h, {bold: true, sz: szH})),
+              }),
+              // Строка литры
+              mkRow(rowL),
+              // Строка кг
+              mkRow(rowKg),
+            ],
+          }),
+
+          new Paragraph({spacing: {after: 200}}),
+
+          p(`Основание: списание по маршрутным листам ${allRouteMLS}`, {after: 200}),
+
+          // Блок подтверждения
+          p('Пробег (наработку) вооружения, военной и специальной техники и виды проведённого технического', {size: 22, after: 0}),
+          p('обслуживания (ремонтных, регламентных работ) подтверждаю. Путевые листы (форма № 73 по ОКУД 6002229),', {size: 22, after: 0}),
+          p('рабочие листы агрегатов (форма № 17 по ОКУД 6002210) сданы в службы, их выдавшие.', {size: 22, after: 160}),
+
+          // Подписи
+          p(`Командир взвода тяги: ${commander}`, {after: 60}),
+          p('(должность, воинское звание, подпись, фамилия, инициалы)', {size: 18, after: 120}),
+          p(`«___» ____________ ${year} г.`, {after: 200}),
+
+          p(`Инженер производственной части: ${engineer}`, {after: 60}),
+          p('(должность, воинское звание, подпись, фамилия, инициалы)', {size: 18, after: 120}),
+          p(`«___» ____________ ${year} г.`, {after: 0}),
+        ],
+      }],
+    });
+
+    try {
+      const blob = await Packer.toBlob(doc);
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = `Расшифровка_ДТ_${loco}_${dateFrom.replace(/\./g,'-')}_${dateTo.replace(/\./g,'-')}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Расшифровка сохранена ✓', 'ok');
+    } catch (e) {
+      showToast('Ошибка генерации Word: ' + e.message, 'error');
+    }
+  }
+
+  // ── TOAST ─────────────────────────────────────────────────────────
+  function showToast(msg, type = 'ok') {
+    const t = document.createElement('div');
+    t.className = `toast toast-${type}`;
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.4s'; }, 3200);
+    setTimeout(() => t.remove(), 3700);
+  }
+
+  // Закрыть модалы по клику вне
+  ['svodnayaModal','actModal','rasshModal','cmdEditModal'].forEach(id => {
+    document.getElementById(id).addEventListener('click', function(e) {
+      if (e.target === this) this.classList.remove('show');
+    });
+  });
+
+  // ── РЕДАКТИРОВАНИЕ (КОМАНДИР) ──────────────────────────────────
+  let _cmdRecord = null;
+
+  function cmdOpenEdit(r) {
+    _cmdRecord = typeof r === 'string' ? JSON.parse(r) : r;
+    document.getElementById('cmdEditSub').textContent =
+      `Тепловоз № ${_cmdRecord.loco} · ${_cmdRecord.date} · ${_cmdRecord.shift}`;
+    document.getElementById('ceStart').value  = _cmdRecord.fuelStart  ?? '';
+    document.getElementById('ceRefuel').value = _cmdRecord.refuel     ?? 0;
+    document.getElementById('ceEnd').value    = _cmdRecord.fuelEnd    ?? '';
+    document.getElementById('ceNorm').value   = _cmdRecord.fuelNorm   ?? '';
+    document.getElementById('ceRoute').value  = _cmdRecord.routeNum   ?? '';
+    document.getElementById('ceDriver').value = _cmdRecord.driver     ?? '';
+    cmdRecalc();
+    const st = document.getElementById('cmdEditStatus');
+    st.style.display = 'none'; st.textContent = '';
+    document.getElementById('cmdSaveBtn').disabled = false;
+    document.getElementById('cmdEditModal').classList.add('show');
+  }
+
+  function cmdCloseEdit() {
+    document.getElementById('cmdEditModal').classList.remove('show');
+    _cmdRecord = null;
+  }
+
+  function cmdRecalc() {
+    const s = parseFloat(document.getElementById('ceStart').value)  || 0;
+    const a = parseFloat(document.getElementById('ceRefuel').value) || 0;
+    const e = parseFloat(document.getElementById('ceEnd').value)    || 0;
+    document.getElementById('ceCalc').textContent =
+      (s > 0 || e > 0) ? (s + a - e).toFixed(1) + ' л' : '— л';
+  }
+
+  function cmdSubmitEdit() {
+    if (!_cmdRecord) return;
+    const s      = parseFloat(document.getElementById('ceStart').value);
+    const a      = parseFloat(document.getElementById('ceRefuel').value) || 0;
+    const e      = parseFloat(document.getElementById('ceEnd').value);
+    const norm   = parseFloat(document.getElementById('ceNorm').value)   || 0;
+    const route  = document.getElementById('ceRoute').value.trim();
+    const driver = document.getElementById('ceDriver').value.trim();
+
+    if (isNaN(s) || isNaN(e)) { showToast('Укажите начало и конец смены', 'error'); return; }
+
+    const fact   = +(s + a - e).toFixed(1);
+    const status = e < 300 ? 'critical' : e < 800 ? 'warning' : 'ok';
+
+    const payload = {
+      action: 'update',
+      key:  { date: _cmdRecord.date, loco: _cmdRecord.loco, shift: _cmdRecord.shift },
+      data: { fuelStart: s, refuel: a, fuelEnd: e, fuelActual: fact,
+              fuelNorm: norm, routeNum: route, driver, status }
+    };
+
+    const btn = document.getElementById('cmdSaveBtn');
+    const st  = document.getElementById('cmdEditStatus');
+    btn.disabled = true;
+    st.style.display = 'block'; st.textContent = '⏳ Сохранение...'; st.style.color = 'var(--text2)';
+
+    fetch(GAS_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    }).then(() => {
+      st.textContent = '✅ Изменения сохранены';
+      st.style.color = 'var(--green)';
+      // Обновляем локальный массив
+      const idx = allData.findIndex(r =>
+        r.date === _cmdRecord.date && r.loco === _cmdRecord.loco && r.shift === _cmdRecord.shift);
+      if (idx !== -1) {
+        allData[idx] = { ...allData[idx], fuelStart: s, refuel: a, fuelEnd: e,
+                         fuelActual: fact, fuelNorm: norm, routeNum: route, driver, status };
+      }
+      setTimeout(() => { cmdCloseEdit(); applyFilters(); showToast('Смена обновлена ✓', 'ok'); }, 1200);
+    }).catch(() => {
+      st.textContent = '❌ Ошибка отправки. Проверьте связь.';
+      st.style.color = 'var(--red)';
+      btn.disabled = false;
+    });
+  }
+
+  // ── ЭКРАН ВХОДА ───────────────────────────────────────────────
+  (function initLogin() {
+    // Уже вошли в этой сессии — сразу скрываем
+    if (sessionStorage.getItem('gsm_auth') === '1') {
+      document.getElementById('loginOverlay').classList.add('hidden');
+      return;
+    }
+    // Фокус на поле пароля
+    setTimeout(() => document.getElementById('loginInput').focus(), 100);
+  })();
+
+  let loginAttempts = 0;
+  let loginLocked   = false;
+
+  function doLogin() {
+    if (loginLocked) return;
+
+    const input = document.getElementById('loginInput');
+    const msg   = document.getElementById('loginMsg');
+    const btn   = document.getElementById('loginBtn');
+
+    const currentPass = localStorage.getItem('gsm_password') || 'взвод2024';
+    if (input.value === currentPass) {
+      sessionStorage.setItem('gsm_auth', '1');
+      document.getElementById('loginOverlay').classList.add('hidden');
+      return;
+    }
+
+    // Неверный пароль
+    loginAttempts++;
+    input.value = '';
+
+    // Анимация потряхивания
+    input.classList.remove('shake', 'error');
+    void input.offsetWidth; // reflow для перезапуска анимации
+    input.classList.add('shake', 'error');
+
+    const remaining = 3 - loginAttempts;
+
+    if (loginAttempts >= 3) {
+      // Блокировка на 1 минуту
+      loginLocked = true;
+      input.disabled = true;
+      btn.disabled   = true;
+      let secs = 60;
+      msg.className = 'login-msg info';
+      msg.textContent = `Слишком много попыток. Повтор через ${secs} с.`;
+      const timer = setInterval(() => {
+        secs--;
+        if (secs <= 0) {
+          clearInterval(timer);
+          loginLocked       = false;
+          loginAttempts     = 0;
+          input.disabled    = false;
+          btn.disabled      = false;
+          msg.textContent   = '';
+          msg.className     = 'login-msg';
+          input.classList.remove('error');
+          input.focus();
+        } else {
+          msg.textContent = `Слишком много попыток. Повтор через ${secs} с.`;
+        }
+      }, 1000);
+    } else {
+      msg.className   = 'login-msg';
+      msg.textContent = `Неверный пароль. Осталось попыток: ${remaining}`;
+    }
+  }
+
+  // ── СМЕНА ПАРОЛЯ ──────────────────────────────────────────────
+  function openChangePass() {
+    ['cpOld','cpNew','cpNew2'].forEach(id => document.getElementById(id).value = '');
+    const msg = document.getElementById('cpMsg');
+    msg.textContent = ''; msg.className = 'login-msg';
+    ['cpOld','cpNew','cpNew2'].forEach(id => document.getElementById(id).classList.remove('error'));
+    const el = document.getElementById('changePassOverlay');
+    el.style.display = 'flex';
+    setTimeout(() => document.getElementById('cpOld').focus(), 100);
+  }
+
+  function closeChangePass() {
+    document.getElementById('changePassOverlay').style.display = 'none';
+  }
+
+  function submitChangePass() {
+    const oldVal  = document.getElementById('cpOld').value;
+    const newVal  = document.getElementById('cpNew').value;
+    const new2Val = document.getElementById('cpNew2').value;
+    const msg     = document.getElementById('cpMsg');
+
+    const currentPass = localStorage.getItem('gsm_password') || 'взвод2024';
+
+    // Сброс ошибок
+    ['cpOld','cpNew','cpNew2'].forEach(id => document.getElementById(id).classList.remove('error'));
+    msg.textContent = ''; msg.className = 'login-msg';
+
+    if (oldVal !== currentPass) {
+      document.getElementById('cpOld').classList.add('error','shake');
+      void document.getElementById('cpOld').offsetWidth;
+      document.getElementById('cpOld').classList.add('shake');
+      msg.textContent = 'Неверный текущий пароль';
+      return;
+    }
+    if (newVal.length < 6) {
+      document.getElementById('cpNew').classList.add('error');
+      msg.textContent = 'Новый пароль должен быть не менее 6 символов';
+      return;
+    }
+    if (newVal !== new2Val) {
+      document.getElementById('cpNew2').classList.add('error');
+      msg.textContent = 'Пароли не совпадают';
+      return;
+    }
+
+    localStorage.setItem('gsm_password', newVal);
+    msg.className = 'login-msg info';
+    msg.textContent = '✅ Пароль успешно изменён!';
+    setTimeout(closeChangePass, 1500);
+  }
+
+  // ── ЭКСПОРТ ВСЕХ ДАННЫХ В EXCEL ───────────────────────────────
+  function exportAllXlsx() {
+    if (!allData.length) { showToast('Сначала загрузите данные', 'error'); return; }
+
+    // Форматирование даты ДД.ММ.ГГГГ
+    const today = new Date();
+    const dd = String(today.getDate()).padStart(2, '0');
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const yyyy = today.getFullYear();
+    const fileName = `ГСМ_резерв_${dd}.${mm}.${yyyy}.xlsx`;
+
+    // ── Лист 1: Смены ──
+    const hdr = ['Дата','Смена','Тепловоз','Машинист','Начало,л',
+                 'Заправка,л','Конец,л','Расход факт.,л','Расход норм.,л',
+                 'Работа','Статус','№ маршр.листа','Сохранено'];
+    const rows1 = allData.map(r => [
+      r.date, r.shift, r.loco, r.driver,
+      r.fuelStart, r.refuel, r.fuelEnd, r.fuelActual, r.fuelNorm,
+      r.works, r.status, r.routeNum, r.savedAt
+    ]);
+
+    // ── Лист 2: Итоги по тепловозам ──
+    const locos = {};
+    allData.forEach(r => {
+      const k = r.loco || '—';
+      if (!locos[k]) locos[k] = { shifts: 0, factL: 0, refuelL: 0 };
+      locos[k].shifts++;
+      locos[k].factL   += parseFloat(r.fuelActual) || 0;
+      locos[k].refuelL += parseFloat(r.refuel)     || 0;
+    });
+    const hdr2 = ['Тепловоз','Кол-во смен','Расход итого, л',
+                  'Расход итого, кг','Заправлено, л'];
+    const rows2 = Object.entries(locos).map(([loco, v]) => [
+      loco,
+      v.shifts,
+      +v.factL.toFixed(1),
+      Math.round(v.factL * currentDensity),
+      +v.refuelL.toFixed(1)
+    ]);
+
+    // ── Генерация xlsx через ExcelJS ──
+    const wb = new ExcelJS.Workbook();
+
+    function styleSheet(ws, headerRow, dataRows, colWidths) {
+      ws.addRow(headerRow).eachCell(cell => {
+        cell.font  = { bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A5F' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        cell.border = {
+          top:   { style: 'thin', color: { argb: 'FF334155' } },
+          left:  { style: 'thin', color: { argb: 'FF334155' } },
+          bottom:{ style: 'thin', color: { argb: 'FF334155' } },
+          right: { style: 'thin', color: { argb: 'FF334155' } }
+        };
+      });
+      dataRows.forEach((row, ri) => {
+        const wsRow = ws.addRow(row);
+        wsRow.eachCell(cell => {
+          cell.fill = { type: 'pattern', pattern: 'solid',
+                        fgColor: { argb: ri % 2 === 0 ? 'FFF7F8FC' : 'FFFFFFFF' } };
+          cell.border = {
+            top:   { style: 'thin', color: { argb: 'FFE2E5EF' } },
+            left:  { style: 'thin', color: { argb: 'FFE2E5EF' } },
+            bottom:{ style: 'thin', color: { argb: 'FFE2E5EF' } },
+            right: { style: 'thin', color: { argb: 'FFE2E5EF' } }
+          };
+        });
+        // Цвет строки по статусу (лист 1)
+        if (row[10]) {
+          const statusColors = { ok: 'FFD1FAE5', warning: 'FFFEF3C7', critical: 'FFFEE2E2' };
+          const c = statusColors[row[10]];
+          if (c) wsRow.eachCell(cell => {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: c } };
+          });
+        }
+      });
+      ws.getRow(1).height = 30;
+      colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    }
+
+    const ws1 = wb.addWorksheet('Смены');
+    styleSheet(ws1, hdr, rows1, [12,10,12,22,10,10,10,12,12,30,10,14,20]);
+
+    const ws2 = wb.addWorksheet('Итоги по тепловозам');
+    styleSheet(ws2, hdr2, rows2, [18,14,16,16,14]);
+
+    // Итоговая строка на листе 2
+    const totalRow = ws2.addRow([
+      'ИТОГО',
+      Object.values(locos).reduce((a, v) => a + v.shifts, 0),
+      +Object.values(locos).reduce((a, v) => a + v.factL, 0).toFixed(1),
+      Math.round(Object.values(locos).reduce((a, v) => a + v.factL, 0) * currentDensity),
+      +Object.values(locos).reduce((a, v) => a + v.refuelL, 0).toFixed(1)
+    ]);
+    totalRow.eachCell(cell => {
+      cell.font = { bold: true };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
+    });
+
+    wb.xlsx.writeBuffer().then(buf => {
+      const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url; a.download = fileName; a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Скачивание: ${fileName}`, 'ok');
+    });
+  }
+</script>
+</body>
+</html>
